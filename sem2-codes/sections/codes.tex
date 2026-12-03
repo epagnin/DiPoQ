@@ -1,0 +1,369 @@
+\section{Examples of Codes}
+
+%=======================================================================
+\subsection{Perfect Codes: Hamming and Golay Codes}\label{sec:hamming}
+%=======================================================================
+
+\begin{definition}[Binary Hamming code~\cite{ham50}]
+Let $r \geq 2$. A \emph{binary Hamming code} $\Ham(r,2)$ is a binary code of
+length $2^r - 1$ with a parity-check matrix whose columns are all the non-zero
+vectors of $\F_2^r$ (in some order).
+\end{definition}
+
+Different column orders give equivalent codes.
+
+\begin{proposition}
+$\Ham(r,2)$ is a perfect $[2^r - 1, 2^r - 1 - r, 3]$-code.
+\end{proposition}
+
+\begin{proof}
+$H$ contains the columns of $I_r$, so it has rank $r$ and $k = n - r$. The
+columns are distinct and non-zero, so any two are independent, while
+$\vv{e}_1, \vv{e}_2, \vv{e}_1 + \vv{e}_2$ are dependent; hence $d = 3$ by
+Theorem~\ref{thm:dist-H}. Finally $2^{n-r} \cdot V_2^n(1) = 2^{n-r}(1 + n) =
+2^n$.
+\end{proof}
+
+\paragraph{Decoding.} Order the columns of $H$ so that the $j$-th column is the
+binary representation of $j$. A single error in position $j$ has syndrome
+$S(\vv{e}_j) = \vv{e}_jH^T$, which is the $j$-th column of $H$, i.e.\ $j$ in
+binary. So: compute $S(\vv{w})$; if it is $\vv{0}$, accept $\vv{w}$; otherwise
+read $S(\vv{w})$ as a number $j$ and flip the $j$-th bit of $\vv{w}$.
+
+\begin{example}
+For $\Ham(3,2)$ take
+\[
+  H = \begin{pmatrix} 0&0&0&1&1&1&1\\ 0&1&1&0&0&1&1\\ 1&0&1&0&1&0&1
+  \end{pmatrix}.
+\]
+For $\vv{w} = 0100110$ we get
+$S(\vv{w}) = 010 + 101 + 110 = 001$, so the first bit is flipped and $\vv{w}$ is
+decoded to $1100110$.
+\end{example}
+
+\begin{definition}[$q$-ary Hamming code]
+Let $r \geq 2$. A \emph{$q$-ary Hamming code} $\Ham(r,q)$ is a code over $\F_q$
+with a parity-check matrix whose columns contain exactly one non-zero vector from
+each one-dimensional subspace of $\F_q^r$ (for example, all non-zero vectors
+whose first non-zero entry is $1$).
+\end{definition}
+
+\begin{proposition}
+$\Ham(r,q)$ is a perfect $[n, n - r, 3]$-code, where
+$n = (q^r - 1)/(q - 1)$.
+\end{proposition}
+
+Decoding works as in the binary case: if $S(\vv{w}) = b\,\vv{h}_j^T$ for a
+column $\vv{h}_j$ of $H$ and $b \in \F_q^*$, subtract $b$ from the $j$-th
+coordinate of $\vv{w}$. For example, for $\Ham(2,3)$ with
+$H = \left(\begin{smallmatrix} 0&1&1&1\\ 1&0&1&2 \end{smallmatrix}\right)$, the
+word $1212$ has syndrome $20 = 2\vv{h}_2^T$, so it is decoded to
+$1212 - 0200 = 1012$.
+
+\paragraph{Golay codes.} These codes were introduced by Golay~\cite{gol49}.
+Let $A$ be the binary $12 \times 12$ matrix
+\[
+  \setlength{\arraycolsep}{3pt}
+  A = \begin{pmatrix}
+    0&1&1&1&1&1&1&1&1&1&1&1\\
+    1&1&1&0&1&1&1&0&0&0&1&0\\
+    1&1&0&1&1&1&0&0&0&1&0&1\\
+    1&0&1&1&1&0&0&0&1&0&1&1\\
+    1&1&1&1&0&0&0&1&0&1&1&0\\
+    1&1&1&0&0&0&1&0&1&1&0&1\\
+    1&1&0&0&0&1&0&1&1&0&1&1\\
+    1&0&0&0&1&0&1&1&0&1&1&1\\
+    1&0&0&1&0&1&1&0&1&1&1&0\\
+    1&0&1&0&1&1&0&1&1&1&0&0\\
+    1&1&0&1&1&0&1&1&1&0&0&0\\
+    1&0&1&1&0&1&1&1&0&0&0&1
+  \end{pmatrix}.
+\]
+
+\begin{theorem}
+The binary code $\mathcal{G}_{24}$ with generator matrix $(I_{12} \mid A)$, the
+\emph{extended binary Golay code}, is a self-dual $[24, 12, 8]$-code with
+parity-check matrix $(A \mid I_{12})$, and $4 \mid \wt(\vv{c})$ for all
+$\vv{c} \in \mathcal{G}_{24}$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+$A$ is symmetric and the rows of $G = (I_{12} \mid A)$ are pairwise orthogonal,
+so $\mathcal{G}_{24} \subseteq \mathcal{G}_{24}^\perp$, with equality by
+dimension; hence $H = (-A^T \mid I_{12}) = (A \mid I_{12})$. Every row of $G$
+has weight $8$ or $12$. If $\vv{x}, \vv{y} \in \mathcal{G}_{24}$, then
+$\vv{x} \cdot \vv{y} = 0$ means $\wt(\vv{x} \star \vv{y})$ is even, so
+$\wt(\vv{x} + \vv{y}) = \wt(\vv{x}) + \wt(\vv{y}) - 2\wt(\vv{x} \star \vv{y})$
+is divisible by $4$ whenever $\wt(\vv{x})$ and $\wt(\vv{y})$ are; induction on
+the number of rows summed gives $4 \mid \wt(\vv{c})$. Finally, a case analysis on
+how the weight is split between the two halves, using both $G$ and $H$ as
+generator matrices, rules out weight $4$.
+\end{proof}
+
+\begin{theorem}
+Puncturing $\mathcal{G}_{24}$ in the last coordinate gives the \emph{binary
+Golay code} $\mathcal{G}_{23}$, a perfect $[23, 12, 7]$-code.
+\end{theorem}
+
+\begin{proof}
+Some weight-$8$ codeword has a $1$ in the last coordinate, so by
+Theorem~\ref{thm:ext-punct}(ii) puncturing there gives $d = 7$; and
+$2^{12} \cdot V_2^{23}(3) = 2^{12}(1 + 23 + 253 + 1771) = 2^{12} \cdot 2^{11} =
+2^{23}$.
+\end{proof}
+
+Similarly, the ternary code $\mathcal{G}_{12}$ with generator matrix
+$(I_6 \mid B)$, where
+\[
+  B = \begin{pmatrix}
+    0&1&1&1&1&1\\ 1&0&1&2&2&1\\ 1&1&0&1&2&2\\
+    1&2&1&0&1&2\\ 1&2&2&1&0&1\\ 1&1&2&2&1&0
+  \end{pmatrix},
+\]
+is a self-dual $[12, 6, 6]$-code (the \emph{extended ternary Golay code}), and
+puncturing it in the last coordinate gives the \emph{ternary Golay code}
+$\mathcal{G}_{11}$, a perfect $[11, 6, 5]$-code ($3^6 \cdot V_3^{11}(2) = 3^6
+\cdot 243 = 3^{11}$).
+
+Besides the \emph{trivial} perfect codes ($\F_q^n$, codes with one codeword, and
+binary codes $\{\vv{c}, \vv{c} + \vv{1}\}$ of odd length, such as repetition
+codes), the Hamming and Golay codes are essentially the only perfect codes:
+
+\begin{theorem}[Tiet\"av\"ainen, van Lint~\cite{tie73,vl75}]
+Every non-trivial perfect code over $\F_q$ has the parameters of a Hamming code
+or of one of the Golay codes $\mathcal{G}_{23}$, $\mathcal{G}_{11}$.
+\end{theorem}
+
+%=======================================================================
+\subsection{Constructing New Codes}
+%=======================================================================
+
+\begin{theorem}[Propagation rules]
+If an $[n,k,d]$-code $C$ over $\F_q$ exists, then so do codes over $\F_q$ with
+parameters
+\begin{itemize}
+  \item[(i)] $[n+r, k, d]$ for $r \geq 1$ (\emph{lengthening}: append $r$ zero
+    coordinates);
+  \item[(ii)] $[n, k-r, d]$ for $1 \leq r \leq k-1$ (\emph{subcode}: the span of
+    $k-r$ basis vectors of $C$, one of which has weight $d$);
+  \item[(iii)] $[n-r, k, d-r]$ for $1 \leq r \leq d-1$ (\emph{puncturing} in $r$
+    coordinates of the support of a minimum-weight codeword);
+  \item[(iv)] $[n, k, d-r]$ for $1 \leq r \leq d-1$ (lengthen by $r$, then
+    puncture in $r$ coordinates);
+  \item[(v)] $[n-r, k-r, d]$ for $1 \leq r \leq k-1$ (for $r = 1$: delete one
+    of the first $k$ columns of a parity-check matrix $(X \mid I_{n-k})$ of an
+    equivalent code, then apply (iv) if the distance grew; iterate).
+\end{itemize}
+Hence there is an $[n+r, k-s, d-t]$-code for all $r \geq 0$,
+$0 \leq s \leq k-1$, $0 \leq t \leq d-1$.
+\end{theorem}
+
+These rules only produce worse codes; the next two constructions combine two
+codes into a better one.
+
+\begin{theorem}[Direct sum]
+If $C_i$ is an $[n_i, k_i, d_i]$-code over $\F_q$ with generator matrix $G_i$
+($i = 1,2$), then
+$C_1 \oplus C_2 = \{(\vv{c}_1, \vv{c}_2) : \vv{c}_1 \in C_1, \vv{c}_2 \in C_2\}$
+is an $[n_1 + n_2, k_1 + k_2, \min(d_1, d_2)]$-code with generator matrix
+$\begin{pmatrix} G_1 & O \\ O & G_2 \end{pmatrix}$.
+\end{theorem}
+
+\begin{theorem}[$(\vv{u} \mid \vv{u} + \vv{v})$-construction]\label{thm:uuv}
+If $C_i$ is an $[n, k_i, d_i]$-code over $\F_q$ with generator matrix $G_i$
+($i = 1,2$), then
+\[
+  C = \{(\vv{u}, \vv{u} + \vv{v}) : \vv{u} \in C_1, \vv{v} \in C_2\}
+\]
+is a $[2n, k_1 + k_2, \min(2d_1, d_2)]$-code with generator matrix
+$\begin{pmatrix} G_1 & G_1 \\ O & G_2 \end{pmatrix}$.
+\end{theorem}
+
+\begin{proof}
+$(\vv{u}, \vv{v}) \mapsto (\vv{u}, \vv{u} + \vv{v})$ is a linear bijection
+$C_1 \oplus C_2 \to C$, so $\dim C = k_1 + k_2$. If $\wt(\vv{x}) = d_1$ and
+$\wt(\vv{y}) = d_2$, then $(\vv{x}, \vv{x})$ and $(\vv{0}, \vv{y})$ show
+$d(C) \leq \min(2d_1, d_2)$. Conversely, let $(\vv{u}, \vv{u} + \vv{v}) \neq
+\vv{0}$. If $\vv{v} = \vv{0}$, its weight is $2\wt(\vv{u}) \geq 2d_1$; otherwise
+it is $\wt(\vv{u}) + \wt(\vv{u} + \vv{v}) \geq \wt(\vv{u}) + \wt(\vv{v}) -
+\wt(\vv{u}) \geq d_2$.
+\end{proof}
+
+\paragraph{Reed--Muller codes.} Taking $C_2 = \{\vv{0}, \vv{1}\}$ (the binary
+repetition code, $\vv{1} = 1\cdots1$) in Theorem~\ref{thm:uuv} turns a binary
+$[n,k,d]$-code $C_1$ into the $[2n, k+1, \min(2d, n)]$-code
+$\{(\vv{c}, \vv{c}) : \vv{c} \in C_1\} \cup \{(\vv{c}, \vv{c} + \vv{1}) :
+\vv{c} \in C_1\}$. Iterating this gives the Reed--Muller codes~\cite{ree54,mul54}.
+
+\begin{definition}[First-order Reed--Muller codes]
+Let $\RM(1,1) = \F_2^2$ and, for $m \geq 1$,
+$\RM(1, m+1) = \{(\vv{u}, \vv{u}) : \vv{u} \in \RM(1,m)\} \cup
+\{(\vv{u}, \vv{u} + \vv{1}) : \vv{u} \in \RM(1,m)\}$.
+\end{definition}
+
+\begin{proposition}
+$\RM(1,m)$ is a binary $[2^m, m+1, 2^{m-1}]$-code, and every codeword other than
+$\vv{0}, \vv{1}$ has weight exactly $2^{m-1}$. If $G_m$ is a generator matrix of
+$\RM(1,m)$, then
+\[
+  G_1 = \begin{pmatrix} 1 & 1 \\ 0 & 1 \end{pmatrix}, \qquad
+  G_{m+1} = \begin{pmatrix} G_m & G_m \\ 0 \cdots 0 & 1 \cdots 1 \end{pmatrix},
+  \qquad \text{e.g.}\quad
+  G_3 = \begin{pmatrix}
+    1&1&1&1&1&1&1&1\\ 0&1&0&1&0&1&0&1\\ 0&0&1&1&0&0&1&1\\ 0&0&0&0&1&1&1&1
+  \end{pmatrix}.
+\]
+\end{proposition}
+
+\begin{proof}
+The parameters and generator matrices follow by induction from the construction
+above. For the weights: if $\wt(\vv{u}) = 2^{m-1}$, then $(\vv{u}, \vv{u})$ and
+$(\vv{u}, \vv{u} + \vv{1})$ have weight $2^m$, and so do $(\vv{0}, \vv{1})$ and
+$(\vv{1}, \vv{0})$.
+\end{proof}
+
+Extending $\Ham(m,2)$ gives a $[2^m, 2^m - m - 1, 4]$-code
+$\overline{\Ham}(m,2)$ (its distance is even and at least $3$). The two
+families are dual to each other:
+
+\begin{proposition}
+$\RM(1,m)^\perp$ is equivalent to the extended Hamming code
+$\overline{\Ham}(m,2)$.
+\end{proposition}
+
+\begin{definition}[Reed--Muller codes]
+For $0 \leq r \leq m$, the \emph{$r$-th order Reed--Muller code} $\RM(r,m)$ is
+defined by $\RM(0,m) = \{\vv{0}, \vv{1}\} \subseteq \F_2^{2^m}$,
+$\RM(m,m) = \F_2^{2^m}$, and, for $1 \leq r \leq m$,
+\[
+  \RM(r, m+1) = \{(\vv{u}, \vv{u} + \vv{v}) : \vv{u} \in \RM(r,m),\
+  \vv{v} \in \RM(r-1,m)\}.
+\]
+\end{definition}
+
+By Theorem~\ref{thm:uuv} and induction (using
+$\binom{m}{i} + \binom{m}{i-1} = \binom{m+1}{i}$), $\RM(r,m)$ is a binary
+$\left[2^m, \sum_{i=0}^r \binom{m}{i}, 2^{m-r}\right]$-code. The code
+$\RM(1,5)$, a $[32, 6, 16]$-code, was used by the Mariner probes to transmit
+pictures of Mars; $\mathcal{G}_{24}$ was used by the Voyager probes~\cite{sve21}.
+
+%=======================================================================
+\subsection{Cyclic Codes}
+%=======================================================================
+
+Cyclic codes, introduced by Prange~\cite{pra57}, are linear codes with
+additional structure, which makes them easy to
+implement (e.g.\ with shift registers) and lets us describe them by a single
+polynomial.
+
+\begin{definition}[Cyclic code]
+A set $S \subseteq \F_q^n$ is \emph{cyclic} if
+$(a_0, a_1, \dots, a_{n-1}) \in S$ implies
+$(a_{n-1}, a_0, \dots, a_{n-2}) \in S$. A \emph{cyclic code} is a linear code
+that is a cyclic set.
+\end{definition}
+
+\begin{example}
+The binary code $\{000, 011, 101, 110\}$ is cyclic. The binary code $\{0000,
+0110, 1011, 1101\}$ is linear but not cyclic, and the ternary set
+$\{000, 001, 002, 010, 020, 100, 200\}$ is cyclic but not linear.
+\end{example}
+
+\paragraph{Polynomial representation.} Let $R_n = \F_q[x]/(x^n - 1)$ and
+identify $\F_q^n$ with $R_n$ via the linear bijection
+\[
+  \pi : \F_q^n \to R_n, \qquad
+  (u_0, u_1, \dots, u_{n-1}) \mapsto u_0 + u_1x + \dots + u_{n-1}x^{n-1}.
+\]
+Since $x^n = 1$ in $R_n$,
+$x \cdot (u_0 + u_1x + \dots + u_{n-1}x^{n-1}) = u_{n-1} + u_0x + \dots +
+u_{n-2}x^{n-1}$: \emph{a cyclic shift corresponds to multiplication by $x$.}
+For example, in $\F_7[x]/(x^4 - 1)$ the word $(0,4,5,3)$ corresponds to
+$4x + 5x^2 + 3x^3$, and $x(4x + 5x^2 + 3x^3) = 3 + 4x^2 + 5x^3$ corresponds to
+its shift $(3,0,4,5)$.
+
+\begin{definition}[Ideal]
+A non-empty subset $I$ of a ring $R$ is an \emph{ideal} if $a + b \in I$ and
+$ra \in I$ for all $a, b \in I$ and $r \in R$. It is \emph{principal} if
+$I = \langle g \rangle = \{rg : r \in R\}$ for some $g \in I$; a ring in which
+every ideal is principal is a \emph{principal ideal ring}.
+\end{definition}
+
+For instance, $2\mathbb{Z}$ is an ideal of $\mathbb{Z}$, and every ideal of
+$F[x]$ is principal for a field $F$.
+
+\begin{theorem}
+A non-empty $C \subseteq \F_q^n$ is a cyclic code if and only if $\pi(C)$ is an
+ideal of $R_n$.
+\end{theorem}
+
+\begin{proof}
+If $C$ is a cyclic code, $\pi(C)$ is closed under addition (linearity) and under
+multiplication by $x$ (cyclicity), hence by every $x^j$, hence by every element
+$\sum_j f_j x^j$ of $R_n$. Conversely, if $\pi(C)$ is an ideal, it is closed
+under $\F_q$-linear combinations ($\F_q \subseteq R_n$), so $C$ is linear, and
+under multiplication by $x$, so $C$ is cyclic.
+\end{proof}
+
+\begin{theorem}\label{thm:gen-poly}
+$R_n$ is a principal ideal ring. More precisely, if $I \neq \{0\}$ is an ideal
+of $R_n$, there is a unique monic polynomial $g$ of least degree in $I$; it
+satisfies $I = \langle g \rangle$ and $g \mid x^n - 1$ in $\F_q[x]$.
+\end{theorem}
+
+\begin{proof}
+Let $g \in I$ be non-zero of least degree; scaling, we may take it monic. For
+$f \in I$ write $f = sg + r$ with $\deg r < \deg g$. Then $r = f - sg \in I$, so
+$r = 0$ by minimality and $I = \langle g \rangle$. The same argument applied to
+$x^n - 1 = sg + r$ (with $x^n - 1 = 0$ in $R_n$) gives $g \mid x^n - 1$. If
+$g_1, g_2$ are both monic of least degree, $g_1 - g_2 \in I$ has smaller degree,
+so $g_1 = g_2$.
+\end{proof}
+
+A generator of $I$ need not be unique, e.g.\ $\langle 1 + x^2 \rangle =
+\langle x + x^3 \rangle$ in $\F_2[x]/(x^4 - 1)$, which is why we single out the
+monic one of least degree.
+
+\begin{definition}[Generator polynomial]
+The \emph{generator polynomial} of a non-zero cyclic code $C$ is the unique
+monic polynomial of least degree in $\pi(C)$ (Theorem~\ref{thm:gen-poly}). By
+convention, the zero code $\{\vv{0}\}$ has generator polynomial $x^n - 1$.
+\end{definition}
+
+\begin{theorem}
+The map $C \mapsto$ (generator polynomial of $C$) is a bijection between the
+cyclic codes of length $n$ over $\F_q$ and the monic divisors of $x^n - 1$ in
+$\F_q[x]$. Its inverse sends $g$ to $\pi^{-1}(\langle g \rangle)$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+By Theorem~\ref{thm:gen-poly} the map is well defined and injective. For
+surjectivity, let $g \neq x^n - 1$ be a monic divisor of $x^n - 1$ and $h$ the
+generator polynomial of $\langle g \rangle$. As $h \in \langle g \rangle$, we
+have $h = sg + t(x^n - 1)$ in $\F_q[x]$, so $g \mid h$; symmetrically
+$g \in \langle h \rangle$ and $h \mid x^n - 1$ give $h \mid g$. Both being
+monic, $g = h$.
+\end{proof}
+
+\begin{example}
+Over $\F_2$, $x^3 - 1 = (x + 1)(x^2 + x + 1)$ with both factors irreducible, so
+there are exactly four binary cyclic codes of length $3$:
+\begin{center}
+\begin{tabular}{cl}
+  \toprule
+  generator polynomial & code \\
+  \midrule
+  $1$ & $\F_2^3$ \\
+  $1 + x$ & $\{000, 110, 011, 101\}$ \\
+  $1 + x + x^2$ & $\{000, 111\}$ \\
+  $x^3 - 1$ & $\{000\}$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\end{example}
+
+\subsubsection{Quasi-Cyclic Codes}
+%% TODO
+
+\subsection{Low/Medium Density Parity Check Codes}
+%% TODO
