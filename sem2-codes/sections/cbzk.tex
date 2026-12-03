@@ -1,1 +1,98 @@
 \section{Code-Based Zero Knowledge and Signatures}
+
+\subsection{Overwiew}
+We are interested in ZK because we can construct signatures using FS.
+
+\subsection{Stern's Protocol}
+The seminal scheme for code-based zero-knowledge protocols is Stern's protocol \cite{stern_new_1994}. Since many later schemes build on the same skeleton and the scheme is easy to understand, we give it here, in the form given in \cite{overbeck_code-based_2009}, as a soft start to code-based zero knowledge.
+
+\begin{figure}[h!]
+\centering
+\begin{minipage}{\linewidth}
+\raggedright
+\textbf{System parameters:} $n,k,w \in \mathbb{N}_+$ and $\Hpub \in \F_2^{(n-k)\times n}$ and a commitment scheme $\Com$\\
+\textbf{Public key:} $\vv{e} \Hpub^\top = \vv{s} \in \F_2^{n-k}$\\
+\textbf{Private key:} $\vv{e} \in \F_2^{n}$ of weight $w$
+\end{minipage}
+
+\medskip
+\pseudocode{%
+\textbf{Prover} \< \< \textbf{Verifier} \\[0.5ex][\hline]
+\< \< \\[-0.5\baselineskip]
+\vv{y} \sample \F_2^{n},\ \sigma \sample S_n \< \< \\
+c_1 \gets \Com(\sigma, \vv{y} \Hpub^\top) \< \< \\
+c_2 \gets \Com(\vv{y}\sigma) \< \< \\
+c_3 \gets \Com((\vv{y}+\vv{e})\sigma) \< \< \\
+\< \sendmessageright*[2.5cm]{c_1, c_2, c_3} \< \\
+\< \< b \sample \{0,1,2\} \\
+\< \sendmessageleft*[2.5cm]{b} \< \\
+\pcif b = 0: \text{ reveal } c_2, \sigma \< \< \\
+\pcif b = 1: \text{ reveal } c_3, \sigma \< \< \\
+\pcif b = 2: \text{ reveal } c_2, c_3 \< \< \\
+\< \sendmessageright*[2.5cm]{\text{openings}} \< \\
+\< \< \pcif b = 0: \text{ check } c_1, c_2 \\\
+\< \< \pcif b = 1: \text{ check } c_1, c_3 \text{ with} \\
+\< \< \quad \vv{y} \Hpub^\top = (\vv{y}+\vv{e}) \Hpub^\top + \vv{s} \\
+\< \< \pcif b = 2: \text{ check } c_2, c_3 \text{ and } \wt(\vv{e}\sigma) = w
+}
+\caption{Stern's identification scheme}
+\label{alg:stern}
+\end{figure}
+
+The protocol is given in Figure~\ref{alg:stern}. The main public parameter is a $(n-k) \times n$ matrix $\Hpub$ with random entries in $\F_2$. This agreed on beforehand by all users. Since $\Hpub$ is random, it is can be seen as a parity check matrix for an $(n,k)$-linear code with asymptotically good minimum distance given by the GV bound. The private key is selected as a codeword $\vv e$ such that the weight $\wt(\vv e) = w$ is low, around the GV bound. The public key is the syndrome $\Hpub \vv e^\top$.
+
+The protocol is a three-message protocol. In the first message, the prover randomly samples a random word $\vv y$ and a random permutation $\sigma$ from the symmetric group $S_n$ (\textit{i.e.} the group of permutations). It then commits to the secret, random value and permutation. In Stern's paper, this simply amounts to hashing the values. The Verifier selects a challenge $b$, the Prover revals a commitment or permutation depending on $b$. The Verifier performs checks based on $b$.
+
+It is evident that the security of the protocol relies on SD for $\vv s$, since the protocol reveals $H e^\top$. A major drawback of this protocol is that it is weak in terms of knowledge soundness: an adversary can cheat the Prover without knowing $\vv e$ with 2/3 probability, so the protocol must be run multiple rounds. Still, it is a neat construction since the hardness depends only on SD in the random oracle model.
+
+\subsection{The Aguilar-Gabroit-Schrek Protocol}
+The Stern protocol is a neat construction with good hardness guarantees. However, it suffers from two major drawbacks: weak knowledge soundness and high communication cost. Both of these make it unsuitable for use in the Fiat-Shamir transformation to construct a digital signature. As such, there have been many attempts to reduce communication complexity and the number of rounds needed to acheive the desired level of soundness. We highlight a scheme due to Aguilar, Gabroit and Schrek \cite{aguilar_new_2011}, often referred to as the AGS scheme.
+
+\begin{figure}[h!]
+\centering
+\begin{minipage}{\linewidth}
+\raggedright
+\textbf{System parameters:} $n,k,w \in \mathbb{N}_+$, a quasi-cyclic $\Gpub \in \F_2^{k\times n}$ and a commitment scheme $\Com$\\
+\textbf{Public key:} $\vv{c} = \vv{m}\Gpub + \vv{e} \in \F_2^{n}$\\
+\textbf{Private key:} $\vv{m} \in \F_2^{k}$ and $\vv{e} \in \F_2^{n}$ of weight $w$
+\end{minipage}
+
+\medskip
+\pseudocode{%
+\textbf{Prover} \< \< \textbf{Verifier} \\[0.5ex][\hline]
+\< \< \\[-0.5\baselineskip]
+\vv{u} \sample \F_2^{k},\ \sigma \sample S_n \< \< \\
+c_0 \gets \Com(\sigma) \< \< \\
+c_1 \gets \Com\big(\sigma(\vv{u}\Gpub)\big) \< \< \\
+\< \sendmessageright*[1.3cm]{c_0,\, c_1} \< \\
+\< \< z \sample \{1,\dots,k\} \\
+\< \sendmessageleft*[1.3cm]{z} \< \\
+c_2 \gets \Com\big(\sigma(\vv{u}\Gpub + \Rot_z^{k}(\vv{e}))\big) \< \< \\
+\< \sendmessageright*[1.3cm]{c_2} \< \\
+\< \< b \sample \{0,1\} \\
+\< \sendmessageleft*[1.3cm]{b} \< \\
+\pcif b = 0: r \gets \big(\sigma,\ \vv{u} + \Rot_z^{k}(\vv{m})\big) \< \< \\
+\pcif b = 1: r \gets \big(\sigma(\vv{u}\Gpub),\sigma(\Rot_z^{k}(\vv{e}))\big) \< \< \\
+\< \sendmessageright*[1.3cm]{r} \< \\
+\< \< \pcif b = 0: \text{ accept if } c_0 = \Com(\sigma) \text{ and} \\
+\< \< \quad c_2 = \Com\big(\sigma\big((\vv{u} + \Rot_z^{k}(\vv{m}))\Gpub + \Rot_z^{k}(\vv{c})\big)\big) \\
+\< \< \pcif b = 1: \text{ accept if } \wt\big(\sigma(\Rot_z^{k}(\vv{e}))\big) = w, \\
+\< \< \quad c_1 = \Com\big(\sigma(\vv{u}\Gpub)\big) \text{ and} \\
+\< \< \quad c_2 = \Com\big(\sigma(\vv{u}\Gpub) + \sigma(\Rot_z^{k}(\vv{e}))\big)
+}
+\caption{The AGS identification scheme}
+\label{alg:ags}
+\end{figure}
+
+The AGS scheme is presented in Figure~\ref{alg:ags}. The scheme uses quasi-cyclic codes instead of fully random codes, we thus have to define a block-wise rotation operator. For a vector $x \in F_2^{jk}$ of the form 
+\[ \vv x = (x_1^1, \ldots, x_k^1, \ldots, x_1^j, \ldots, x_k^j) \]
+that consists of $j$ blocks with $k$ entries in each block, we define the rotation operator
+\[ \Rot_i^k (\vv x) = \left( x_{1-i \mod k}^1, \ldots, x_{k-i \mod k}^1, \ldots, x_{1-i \mod k}^j, \ldots x_{k-i \mod k}^j \right), \]
+that shifts $\vv x$ cyclically within each block.
+
+Instead of a parity-check matrix, the public parameters comprise a generator matrix $\Gpub$ for a quasi-cyclic code. The private key is a message $\vv m$ and an error $\vv e$ of weight $w$, while the public key is an erroneous codeword $\vv c$. One round of the protocol involves five messages. Similarly to Figure~\ref{alg:stern}, a random message $\vv u$ and a random permutation $\sigma$, which are then committed to. The Verifier then samples a $z$ using which the Prover constructs a new commitment $c_2$ using $z$ as the rotation and sends to the Verifier. In a second challenge, the Verifier samples a bit $b$, which the Prover uses to select what to send to the Verifer.
+
+The protocol reduces the cheating probability to 1/2 by increasing the challenge space to $2k$ possible challenges, which in turn reduces the number of rounds needed to acheive the desired level of security. The larger challenge space is constructed through the circulant structure of the code. In addition, the authors suggest a general compression mechanism which reduces the number of hashes that need to be sent from three (as is shown in the protocol) to two. These improvements reduce the total communication cost by 40\% \cite{aguilar_new_2011} compared to previous Stern-type protocols.
+
+
+\subsection{A new approach: SDitH}
