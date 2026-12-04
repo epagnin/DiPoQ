@@ -10,11 +10,10 @@ proof is non-constructive, and the task of coding theory is to find explicit
 codes that correct many errors without sacrificing too much information rate,
 together with efficient encoding and decoding algorithms.
 
-This section collects the background used in the rest of the
-report.\footnote{It is a condensed version of lectures 1--10 of the course
-4MA424 \emph{Coding Theory} at Linnaeus University~\cite{sve21}, which follow
-Chapters 1--7 of~\cite{lx04}. For a comprehensive treatment
-see~\cite{ms77}.} Standard algebraic facts are stated
+This section collects the mathematical background used in the rest of the
+report. It is based on lectures 1--10 of the course
+4MA424 \emph{Coding Theory} at Linnaeus University~\cite{sve21}, which follows
+Chapters 1--7 of~\cite{lx04}. The interested reader is also referred to~\cite{ms77}. Standard algebraic facts are stated
 without proof; proofs are given when they are short or illustrate a technique
 used later.
 
@@ -66,6 +65,7 @@ $C = \{0001, 2111, 2122, 1001, 0022\}$ is a ternary $(4,5)$-code with rate
 $\frac14 \log_3 5 \approx 0.366$.
 \end{example}
 
+% Could be removed
 \begin{definition}[Channels]
 A \emph{communication channel} consists of a finite alphabet
 $A = \{a_1, \dots, a_q\}$ and \emph{forward channel probabilities}
@@ -122,6 +122,7 @@ For example $d(01234, 11210) = 3$ over $\{0,1,2,3,4\}$. Writing $d(x_i, y_i) \in
 \{0,1\}$ for single symbols, we have $d(\vv{x},\vv{y}) = \sum_{i=1}^n
 d(x_i,y_i)$.
 
+%% Rework as less formal
 \begin{proposition}
 The Hamming distance is a metric on $A^n$: for all $\vv{x}, \vv{y}, \vv{z} \in
 A^n$,
@@ -131,13 +132,7 @@ A^n$,
 (iv) $d(\vv{x},\vv{z}) \leq d(\vv{x},\vv{y}) + d(\vv{y},\vv{z})$.
 \end{proposition}
 
-\begin{proof}
-Only (iv) is non-trivial. Since $d$ is a sum over coordinates it suffices to
-treat words of length $1$. If $x = z$ the claim is trivial; if $x \neq z$ then
-$y$ differs from at least one of $x$, $z$, so the right-hand side is at least
-$1 = d(x,z)$.
-\end{proof}
-
+% Could be removed
 \begin{definition}[Nearest neighbour decoding]
 The \emph{nearest neighbour} (or \emph{minimum distance}) decoding rule decodes
 a received word $\vv{x}$ to a codeword $\vv{c}_{\vv{x}}$ with
@@ -191,6 +186,7 @@ Hence a code of minimum distance $d$ is exactly $(d-1)$-error-detecting and
 exactly $\lfloor (d-1)/2 \rfloor$-error-correcting.
 \end{theorem}
 
+% Remove?
 \begin{proof}
 (i) is a restatement of the definition. For (ii), suppose $d(C) \geq 2v+1$, let
 $\vv{c}$ be sent and $\vv{x}$ received with $d(\vv{c},\vv{x}) \leq v$. For any
@@ -215,7 +211,7 @@ patterns of $v+1$ errors cannot be corrected, not that none can.
 \subsection{Finite Fields}
 %=======================================================================
 
-From now on the alphabet will be a finite field. We recall the relevant facts;
+From now on the alphabet will be a finite field $F$. We recall the relevant facts;
 proofs can be found in any algebra textbook, e.g.~\cite{ln97}.
 
 \begin{definition}[Field, ring]
@@ -327,6 +323,7 @@ so $\alpha$ is primitive. Multiplication is easy in the form $\alpha^j$
 %=======================================================================
 \subsection{Vector Spaces over Finite Fields}
 %=======================================================================
+% Do we need this section to be this detailed? I think people are familiar with linear algebra
 
 The set $\F_q^n$ of $n$-tuples over $\F_q$ is a vector space over $\F_q$ under
 componentwise addition and scalar multiplication. Identifying the word
@@ -549,7 +546,7 @@ pivot columns come first.
 \end{proof}
 
 The same procedure gives an algorithm that, from any spanning set $S$ of $C$,
-computes a generator matrix of $C$ (the non-zero rows of the RREF of the matrix
+computes a generator matrix of $C$ (the non-zero rows of the reduced row echelon form of the matrix
 with rows $S$) and, via Theorem~\ref{thm:std-form} and the inverse column
 permutation, a parity-check matrix of $C$.
 
@@ -560,7 +557,7 @@ permutation, a parity-check matrix of $C$.
 A good $(n, M, d)$-code has small $n$ (fast transmission), large $M$ (many
 messages) and large $d$ (many correctable errors), but these requirements
 conflict. Besides the rate $R(C) = \frac1n \log_q M$ we use the \emph{relative
-minimum distance} $\delta(C) = (d-1)/n$.\footnote{Many authors define
+minimum distance} $\delta(C) = (d-1)/n$ to quantify the ``goodness'' of a given code.\footnote{Many authors define
 $\delta(C) = d/n$; the choice $(d-1)/n$ gives cleaner formulas, e.g.\ for MDS
 codes below.} For example, the binary repetition code $\{0\cdots0, 1\cdots1\}$
 is an $[n, 1, n]$-code with $R \to 0$ and $\delta \to 1$ as $n \to \infty$,
@@ -652,7 +649,7 @@ $(n, M+1, d)$-code. So the $M$ spheres of radius $d-1$ around codewords cover
 $\F_q^n$, giving $q^n \leq M \cdot V_q^n(d-1)$.
 \end{proof}
 
-\begin{theorem}[Gilbert--Varshamov bound~\cite{gil52,var57}]\label{thm:gv}
+\begin{theorem}[Gilbert--Varshamov (GV) bound~\cite{gil52,var57}]\label{thm:gv}
 Let $2 \leq d \leq n$ and $1 \leq k \leq n$. If
 \[
   \sum_{i=0}^{d-2} \binom{n-1}{i}(q-1)^i < q^{n-k},
@@ -660,16 +657,16 @@ Let $2 \leq d \leq n$ and $1 \leq k \leq n$. If
 then there exists an $[n,k]$-code $C$ over $\F_q$ with $d(C) \geq d$.
 \end{theorem}
 
-\begin{proof}[Proof sketch]
-By Theorem~\ref{thm:dist-H} it suffices to build an $(n-k) \times n$ matrix $H$
-any $d-1$ columns of which are linearly independent: then
-$\{\vv{c} : \vv{c}H^T = \vv{0}\}$ has dimension $\geq k$ and minimum distance
-$\geq d$, and any $k$-dimensional subspace of it works. Choose the columns
-greedily: $\vv{h}_1 \neq \vv{0}$, and $\vv{h}_j$ outside every linear combination
-of at most $d-2$ of $\vv{h}_1, \dots, \vv{h}_{j-1}$. There are at most
-$\sum_{i=0}^{d-2} \binom{j-1}{i}(q-1)^i$ such combinations, which by hypothesis
-is less than $|\F_q^{n-k}|$, so a choice always exists.
-\end{proof}
+% \begin{proof}[Proof sketch]
+% By Theorem~\ref{thm:dist-H} it suffices to build an $(n-k) \times n$ matrix $H$
+% any $d-1$ columns of which are linearly independent: then
+% $\{\vv{c} : \vv{c}H^T = \vv{0}\}$ has dimension $\geq k$ and minimum distance
+% $\geq d$, and any $k$-dimensional subspace of it works. Choose the columns
+% greedily: $\vv{h}_1 \neq \vv{0}$, and $\vv{h}_j$ outside every linear combination
+% of at most $d-2$ of $\vv{h}_1, \dots, \vv{h}_{j-1}$. There are at most
+% $\sum_{i=0}^{d-2} \binom{j-1}{i}(q-1)^i$ such combinations, which by hypothesis
+% is less than $|\F_q^{n-k}|$, so a choice always exists.
+% \end{proof}
 
 Unlike most bounds, Gilbert--Varshamov is a \emph{sufficient} condition for
 existence. For instance, a ternary $[5,2,3]$-code exists, since
@@ -745,67 +742,69 @@ Reed--Solomon codes~\cite{rs60} are a classical non-trivial family. For binary c
 Singleton bound is weak: for $n = 6$, $d = 3$ it gives $M \leq 16$, whereas the
 Hamming bound gives $M \leq 9$.
 
-\begin{theorem}[Plotkin bound~\cite{plo60}]
-Let $r = 1 - q^{-1}$ and $d > rn$. Then
-$A_q(n,d) \leq \left\lfloor \frac{d}{d - rn} \right\rfloor$.
-\end{theorem}
+% \begin{theorem}[Plotkin bound~\cite{plo60}]
+% Let $r = 1 - q^{-1}$ and $d > rn$. Then
+% $A_q(n,d) \leq \left\lfloor \frac{d}{d - rn} \right\rfloor$.
+% \end{theorem}
 
-\begin{proof}
-Let $C$ be an $(n,M,d)$-code and $T = \sum_{\vv{c}, \vv{c}' \in C}
-d(\vv{c}, \vv{c}')$. Each of the $M(M-1)$ ordered pairs of distinct codewords
-contributes at least $d$, so $T \geq M(M-1)d$. On the other hand, if $n_{i,a}$
-is the number of codewords with $c_i = a$, then $\sum_a n_{i,a} = M$ and
-\[
-  T = \sum_{i=1}^n \sum_{a \in \F_q} n_{i,a}(M - n_{i,a})
-    = nM^2 - \sum_{i=1}^n \sum_{a \in \F_q} n_{i,a}^2
-    \leq nM^2 - n\frac{M^2}{q} = rnM^2,
-\]
-by Cauchy--Schwarz ($M^2 = (\sum_a 1 \cdot n_{i,a})^2 \leq q \sum_a n_{i,a}^2$).
-Hence $M(M-1)d \leq rnM^2$, i.e.\ $M(d - rn) \leq d$.
-\end{proof}
+% \begin{proof}
+% Let $C$ be an $(n,M,d)$-code and $T = \sum_{\vv{c}, \vv{c}' \in C}
+% d(\vv{c}, \vv{c}')$. Each of the $M(M-1)$ ordered pairs of distinct codewords
+% contributes at least $d$, so $T \geq M(M-1)d$. On the other hand, if $n_{i,a}$
+% is the number of codewords with $c_i = a$, then $\sum_a n_{i,a} = M$ and
+% \[
+%   T = \sum_{i=1}^n \sum_{a \in \F_q} n_{i,a}(M - n_{i,a})
+%     = nM^2 - \sum_{i=1}^n \sum_{a \in \F_q} n_{i,a}^2
+%     \leq nM^2 - n\frac{M^2}{q} = rnM^2,
+% \]
+% by Cauchy--Schwarz ($M^2 = (\sum_a 1 \cdot n_{i,a})^2 \leq q \sum_a n_{i,a}^2$).
+% Hence $M(M-1)d \leq rnM^2$, i.e.\ $M(d - rn) \leq d$.
+% \end{proof}
 
-\begin{theorem}[Plotkin bound, binary case~\cite{plo60}]
-(i) If $d$ is even and $n < 2d$, then
-$A_2(n,d) \leq 2\left\lfloor \frac{d}{2d - n} \right\rfloor$, and
-$A_2(2d, d) \leq 4d$.
-(ii) If $d$ is odd and $n < 2d + 1$, then
-$A_2(n,d) \leq 2\left\lfloor \frac{d+1}{2d + 1 - n} \right\rfloor$, and
-$A_2(2d+1, d) \leq 4(d+1)$.
-\end{theorem}
+% \begin{theorem}[Plotkin bound, binary case~\cite{plo60}]
+% (i) If $d$ is even and $n < 2d$, then
+% $A_2(n,d) \leq 2\left\lfloor \frac{d}{2d - n} \right\rfloor$, and
+% $A_2(2d, d) \leq 4d$.
+% (ii) If $d$ is odd and $n < 2d + 1$, then
+% $A_2(n,d) \leq 2\left\lfloor \frac{d+1}{2d + 1 - n} \right\rfloor$, and
+% $A_2(2d+1, d) \leq 4(d+1)$.
+% \end{theorem}
 
-\begin{example}
-For binary codes with $n = 8$, $d = 5$: the Hamming bound gives
-$M \leq \lfloor 256/37 \rfloor = 6$, the general Plotkin bound
-$M \leq \lfloor 5/(5 - 4) \rfloor = 5$, and the binary Plotkin bound
-$M \leq 2\lfloor 6/3 \rfloor = 4$. The latter is attained by the linear code
-$\{00000000, 11111000, 00011111, 11100111\}$, so $A_2(8,5) = 4$.
-\end{example}
+% \begin{example}
+% For binary codes with $n = 8$, $d = 5$: the Hamming bound gives
+% $M \leq \lfloor 256/37 \rfloor = 6$, the general Plotkin bound
+% $M \leq \lfloor 5/(5 - 4) \rfloor = 5$, and the binary Plotkin bound
+% $M \leq 2\lfloor 6/3 \rfloor = 4$. The latter is attained by the linear code
+% $\{00000000, 11111000, 00011111, 11100111\}$, so $A_2(8,5) = 4$.
+% \end{example}
 
-The last bound applies to linear codes only. The \emph{support} of a codeword
-is $\Supp(\vv{c}) = \{i : c_i \neq 0\}$, and the \emph{residual code}
-$\Res(C, \vv{c})$ is obtained by puncturing $C$ in all coordinates of
-$\Supp(\vv{c})$.
+% The last bound applies to linear codes only. The \emph{support} of a codeword
+% is $\Supp(\vv{c}) = \{i : c_i \neq 0\}$, and the \emph{residual code}
+% $\Res(C, \vv{c})$ is obtained by puncturing $C$ in all coordinates of
+% $\Supp(\vv{c})$.
 
-\begin{lemma}
-If $C$ is an $[n,k,d]$-code over $\F_q$ and $\wt(\vv{c}) = d$, then
-$\Res(C,\vv{c})$ is an $[n-d, k-1, d']$-code with $d' \geq \lceil d/q \rceil$.
-\end{lemma}
+% \begin{lemma}
+% If $C$ is an $[n,k,d]$-code over $\F_q$ and $\wt(\vv{c}) = d$, then
+% $\Res(C,\vv{c})$ is an $[n-d, k-1, d']$-code with $d' \geq \lceil d/q \rceil$.
+% \end{lemma}
 
-\begin{theorem}[Griesmer bound~\cite{gri60}]
-Every $[n,k,d]$-code over $\F_q$ with $k \geq 1$ satisfies
-$n \geq \sum_{i=0}^{k-1} \lceil d / q^i \rceil$.
-\end{theorem}
+% \begin{theorem}[Griesmer bound~\cite{gri60}]
+% Every $[n,k,d]$-code over $\F_q$ with $k \geq 1$ satisfies
+% $n \geq \sum_{i=0}^{k-1} \lceil d / q^i \rceil$.
+% \end{theorem}
 
-\begin{proof}
-Induction on $k$; the case $k = 1$ reads $n \geq d$. For $k > 1$, apply the
-induction hypothesis to $\Res(C, \vv{c})$ with $\wt(\vv{c}) = d$:
-$n - d \geq \sum_{i=0}^{k-2}\lceil d'/q^i \rceil \geq \sum_{i=0}^{k-2}\lceil
-d/q^{i+1} \rceil$.
-\end{proof}
+% \begin{proof}
+% Induction on $k$; the case $k = 1$ reads $n \geq d$. For $k > 1$, apply the
+% induction hypothesis to $\Res(C, \vv{c})$ with $\wt(\vv{c}) = d$:
+% $n - d \geq \sum_{i=0}^{k-2}\lceil d'/q^i \rceil \geq \sum_{i=0}^{k-2}\lceil
+% d/q^{i+1} \rceil$.
+% \end{proof}
 
-For example, a ternary $[n, 6, 5]$-code needs
-$n \geq 5 + 2 + 1 + 1 + 1 + 1 = 11$; the ternary Golay code below attains this.
-The bounds of this subsection are summarised below.
+% For example, a ternary $[n, 6, 5]$-code needs
+% $n \geq 5 + 2 + 1 + 1 + 1 + 1 = 11$; the ternary Golay code below attains this.
+% The bounds of this subsection are summarised below.
+
+There are many more bounds on $A_q(n,d)$. We summarise some of them in the table below.
 
 \begin{center}
 \renewcommand{\arraystretch}{1.3}

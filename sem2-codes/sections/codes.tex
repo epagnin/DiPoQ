@@ -1,4 +1,5 @@
 \section{Examples of Codes and Codes for Cryptography}\label{sec:codes}
+In this section, we give examples of some codes. we discuss Hamming and Golay codes that are perfect codes and easy to understand. We then discuss how new codes can be constructed from old ones, and give a practical example in terms of Reed-Muller codes. We discuss the cryptographically relevant classes of cyclic and quasi-cyclic codes, followed by low- and medium-density parity check codes. This is only a selection of codes, we refer to \cite{weger_survey_2024} as a resource for more examples of cryptographically relevant codes.
 
 %=======================================================================
 \subsection{Perfect Codes: Hamming and Golay Codes}\label{sec:hamming}
@@ -87,18 +88,18 @@ parity-check matrix $(A \mid I_{12})$, and $4 \mid \wt(\vv{c})$ for all
 $\vv{c} \in \mathcal{G}_{24}$.
 \end{theorem}
 
-\begin{proof}[Proof sketch]
-$A$ is symmetric and the rows of $G = (I_{12} \mid A)$ are pairwise orthogonal,
-so $\mathcal{G}_{24} \subseteq \mathcal{G}_{24}^\perp$, with equality by
-dimension; hence $H = (-A^T \mid I_{12}) = (A \mid I_{12})$. Every row of $G$
-has weight $8$ or $12$. If $\vv{x}, \vv{y} \in \mathcal{G}_{24}$, then
-$\vv{x} \cdot \vv{y} = 0$ means $\wt(\vv{x} \star \vv{y})$ is even, so
-$\wt(\vv{x} + \vv{y}) = \wt(\vv{x}) + \wt(\vv{y}) - 2\wt(\vv{x} \star \vv{y})$
-is divisible by $4$ whenever $\wt(\vv{x})$ and $\wt(\vv{y})$ are; induction on
-the number of rows summed gives $4 \mid \wt(\vv{c})$. Finally, a case analysis on
-how the weight is split between the two halves, using both $G$ and $H$ as
-generator matrices, rules out weight $4$.
-\end{proof}
+% \begin{proof}[Proof sketch]
+% $A$ is symmetric and the rows of $G = (I_{12} \mid A)$ are pairwise orthogonal,
+% so $\mathcal{G}_{24} \subseteq \mathcal{G}_{24}^\perp$, with equality by
+% dimension; hence $H = (-A^T \mid I_{12}) = (A \mid I_{12})$. Every row of $G$
+% has weight $8$ or $12$. If $\vv{x}, \vv{y} \in \mathcal{G}_{24}$, then
+% $\vv{x} \cdot \vv{y} = 0$ means $\wt(\vv{x} \star \vv{y})$ is even, so
+% $\wt(\vv{x} + \vv{y}) = \wt(\vv{x}) + \wt(\vv{y}) - 2\wt(\vv{x} \star \vv{y})$
+% is divisible by $4$ whenever $\wt(\vv{x})$ and $\wt(\vv{y})$ are; induction on
+% the number of rows summed gives $4 \mid \wt(\vv{c})$. Finally, a case analysis on
+% how the weight is split between the two halves, using both $G$ and $H$ as
+% generator matrices, rules out weight $4$.
+% \end{proof}
 
 \begin{theorem}
 Puncturing $\mathcal{G}_{24}$ in the last coordinate gives the \emph{binary
@@ -137,6 +138,8 @@ or of one of the Golay codes $\mathcal{G}_{23}$, $\mathcal{G}_{11}$.
 %=======================================================================
 \subsection{Constructing New Codes}
 %=======================================================================
+
+For the next theorem, we need to define the \emph{support} of a codeword, which is $\Supp(\vv{c}) = \{i : c_i \neq 0\}$. The \emph{residual code} $\Res(C, \vv{c})$ is obtained by puncturing $C$ in all coordinates of $\Supp(\vv{c})$.
 
 \begin{theorem}[Propagation rules]
 If an $[n,k,d]$-code $C$ over $\F_q$ exists, then so do codes over $\F_q$ with
@@ -179,15 +182,15 @@ is a $[2n, k_1 + k_2, \min(2d_1, d_2)]$-code with generator matrix
 $\begin{pmatrix} G_1 & G_1 \\ O & G_2 \end{pmatrix}$.
 \end{theorem}
 
-\begin{proof}
-$(\vv{u}, \vv{v}) \mapsto (\vv{u}, \vv{u} + \vv{v})$ is a linear bijection
-$C_1 \oplus C_2 \to C$, so $\dim C = k_1 + k_2$. If $\wt(\vv{x}) = d_1$ and
-$\wt(\vv{y}) = d_2$, then $(\vv{x}, \vv{x})$ and $(\vv{0}, \vv{y})$ show
-$d(C) \leq \min(2d_1, d_2)$. Conversely, let $(\vv{u}, \vv{u} + \vv{v}) \neq
-\vv{0}$. If $\vv{v} = \vv{0}$, its weight is $2\wt(\vv{u}) \geq 2d_1$; otherwise
-it is $\wt(\vv{u}) + \wt(\vv{u} + \vv{v}) \geq \wt(\vv{u}) + \wt(\vv{v}) -
-\wt(\vv{u}) \geq d_2$.
-\end{proof}
+% \begin{proof}
+% $(\vv{u}, \vv{v}) \mapsto (\vv{u}, \vv{u} + \vv{v})$ is a linear bijection
+% $C_1 \oplus C_2 \to C$, so $\dim C = k_1 + k_2$. If $\wt(\vv{x}) = d_1$ and
+% $\wt(\vv{y}) = d_2$, then $(\vv{x}, \vv{x})$ and $(\vv{0}, \vv{y})$ show
+% $d(C) \leq \min(2d_1, d_2)$. Conversely, let $(\vv{u}, \vv{u} + \vv{v}) \neq
+% \vv{0}$. If $\vv{v} = \vv{0}$, its weight is $2\wt(\vv{u}) \geq 2d_1$; otherwise
+% it is $\wt(\vv{u}) + \wt(\vv{u} + \vv{v}) \geq \wt(\vv{u}) + \wt(\vv{v}) -
+% \wt(\vv{u}) \geq d_2$.
+% \end{proof}
 
 \paragraph{Reed--Muller codes.} Taking $C_2 = \{\vv{0}, \vv{1}\}$ (the binary
 repetition code, $\vv{1} = 1\cdots1$) in Theorem~\ref{thm:uuv} turns a binary
@@ -254,12 +257,12 @@ pictures of Mars; $\mathcal{G}_{24}$ was used by the Voyager probes~\cite{sve21}
 Cyclic codes, introduced by Prange~\cite{pra57}, are linear codes with
 additional structure, which makes them easy to
 implement (e.g.\ with shift registers) and lets us describe them by a single
-polynomial.
+polynomial. For a vector $\vv a = (a_0, a_1, \dots, a_{n-1})$, we denote its cyclic shift by $\Rot_1(\vv a ) = (a_{n-1}, a_0, \dots, a_{n-2})$.
 
 \begin{definition}[Cyclic code]
 A set $S \subseteq \F_q^n$ is \emph{cyclic} if
-$(a_0, a_1, \dots, a_{n-1}) \in S$ implies
-$(a_{n-1}, a_0, \dots, a_{n-2}) \in S$. A \emph{cyclic code} is a linear code
+$\vv a \in S$ implies
+$\Rot_1(\vv a) \in S$. A \emph{cyclic code} is a linear code
 that is a cyclic set.
 \end{definition}
 
@@ -336,14 +339,14 @@ cyclic codes of length $n$ over $\F_q$ and the monic divisors of $x^n - 1$ in
 $\F_q[x]$. Its inverse sends $g$ to $\pi^{-1}(\langle g \rangle)$.
 \end{theorem}
 
-\begin{proof}[Proof sketch]
-By Theorem~\ref{thm:gen-poly} the map is well defined and injective. For
-surjectivity, let $g \neq x^n - 1$ be a monic divisor of $x^n - 1$ and $h$ the
-generator polynomial of $\langle g \rangle$. As $h \in \langle g \rangle$, we
-have $h = sg + t(x^n - 1)$ in $\F_q[x]$, so $g \mid h$; symmetrically
-$g \in \langle h \rangle$ and $h \mid x^n - 1$ give $h \mid g$. Both being
-monic, $g = h$.
-\end{proof}
+% \begin{proof}[Proof sketch]
+% By Theorem~\ref{thm:gen-poly} the map is well defined and injective. For
+% surjectivity, let $g \neq x^n - 1$ be a monic divisor of $x^n - 1$ and $h$ the
+% generator polynomial of $\langle g \rangle$. As $h \in \langle g \rangle$, we
+% have $h = sg + t(x^n - 1)$ in $\F_q[x]$, so $g \mid h$; symmetrically
+% $g \in \langle h \rangle$ and $h \mid x^n - 1$ give $h \mid g$. Both being
+% monic, $g = h$.
+% \end{proof}
 
 \begin{example}
 Over $\F_2$, $x^3 - 1 = (x + 1)(x^2 + x + 1)$ with both factors irreducible, so
@@ -363,7 +366,14 @@ there are exactly four binary cyclic codes of length $3$:
 \end{example}
 
 \subsubsection{Quasi-Cyclic Codes}
-%% TODO
+Quasi-Cyclic (QC) codes are a generalisation of cyclic codes. To begin, denote the $i$-cyclic shift of a vector $\vv a = (a_0, a_1, \dots, a_{n-1})$ by $\Rot_i(\vv a) = (a_{n-i}, \dots, a_{n-1}, a_0, \dots, a_{n-i-1})$. 
+
+\begin{definition}[Quasi-Cyclic Code]
+  An $[n,k]$-linear code is \emph{quasi-cyclic} if there exists $i \in \NN$ such that $\Rot_i(\C) = \C$, in other words, the $i$-cyclic shift $\Rot_i(\vv c)$ of a codeword $\vv c \in \C$ is also in $\C$.
+\end{definition}
+We retrieve cyclic codes by setting $i = 1$. We call this a QC code of \emph{index} $i$.
+
+Furthermore, if $n = i a$ for some $a \in \NN$, the generator matrix of the QC code can be represented as a block matrix of $a \times a$ circulant matrices. This is the power of QC codes: it lets us introduce some structure into the code so that they can be efficiently represented (by $i$ polynomials) and implemented (using $i$ shift registers), but does not impose total structure on the full code. Hence, quasi-cyclic codes have a module structure: a QC code $\C \subseteq \F^{ia}_q$ with \emph{index} $i$ is an $R_n$-submodule of $\F^{ia}_q$. QC codes have recently seen popularity in cryptographic constructions.
 
 \subsection{Low/Medium Density Parity Check Codes}
 %% TODO
