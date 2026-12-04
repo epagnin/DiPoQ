@@ -376,4 +376,76 @@ We retrieve cyclic codes by setting $i = 1$. We call this a QC code of \emph{ind
 Furthermore, if $n = i a$ for some $a \in \NN$, the generator matrix of the QC code can be represented as a block matrix of $a \times a$ circulant matrices. This is the power of QC codes: it lets us introduce some structure into the code so that they can be efficiently represented (by $i$ polynomials) and implemented (using $i$ shift registers), but does not impose total structure on the full code. Hence, quasi-cyclic codes have a module structure: a QC code $\C \subseteq \F^{ia}_q$ with \emph{index} $i$ is an $R_n$-submodule of $\F^{ia}_q$. QC codes have recently seen popularity in cryptographic constructions.
 
 \subsection{Low/Medium Density Parity Check Codes}
-%% TODO
+
+Low-density parity-check (LDPC) codes, introduced by Gallager~\cite{Gal62}, are cryptographically interesting since they have no algebraic structure but still have an efficient decoding algorithm. Their lack of structure protects against attacks that exploit algebraic structure, while their efficient decoder still allows for practical cryptography. 
+
+For cryptography we typically use the following definition of L/MDPC codes and assume that all codes are binary. The definition can easily be extended to general finite fields, but such codes are rarely used in cryptography. We say that a matrix has \emph{row weight} $w$ if every row has Hamming weight $w$, and similarly for the \emph{column weight}.
+
+\begin{definition}[LDPC and MDPC codes]
+Let $C$ be a binary $[n,k]$-code with a parity-check matrix $H$ of row weight
+$w$.
+\begin{itemize}
+  \item $C$ is a \emph{low-density parity-check (LDPC) code} if $w$ is a
+    constant, independent of $n$.
+  \item $C$ is a \emph{moderate-density parity-check (MDPC) code} if
+    $w = O\big(\sqrt{n \log n}\,\big)$.
+\end{itemize}
+\end{definition}
+
+These are properties of \emph{one particular} parity-check matrix. Another parity-check matrix of the same code, for instance one in systematic
+form, is typically dense. The sparse matrix $H$ will therefore play the role of
+the secret key.
+
+The efficient decoding algorithm for L/MDPC codes is called \emph{bit-flipping decoding}. Let $\vv{y} = \vv{c} + \vv{e}$ be an erroneous codeword with $\vv{c} \in C$, and let $\vv{s} = \vv{y}H^T = \vv{e}H^T$ be its
+syndrome. 
+
+We call the $i$-th parity check \emph{unsatisfied} if $s_i = 1$. 
+The bit-flipping algorithm proceeds like this.
+\begin{enumerate}
+  \item Compute $\vv{s} = \vv{y}H^T$. If $\vv{s} = \vv{0}$, return $\vv{y}$.
+  \item Compute the number of unsatisfied parity checks that coordinate $j$ takes part in, for all $j$, and flip every bit $y_j$ where the number of unsatisfied parity checks is at least a threshold $b$.
+  \item Repeat from step 1, at most $M$ times. If $\vv{s}$ is still non-zero,
+    report a \emph{decoding failure}.
+\end{enumerate}
+One iteration costs around $nw$ bit operations since each row of $H$ has only
+$w$ ones. 
+
+\begin{example}
+Let $r = 7$ and let $H = (H_0 \mid H_1) \in \F_2^{7 \times 14}$, where $H_0$
+and $H_1$ are the circulant matrices whose first rows are $1101000$ and
+$1011000$, and whose $i$-th rows are the $i$-cyclic shifts $\Rot_i$ of the
+first:
+\[
+  \setlength{\arraycolsep}{2.5pt}
+  H = \left(\begin{array}{ccccccc|ccccccc}
+    1&1&0&1&0&0&0 & 1&0&1&1&0&0&0\\
+    0&1&1&0&1&0&0 & 0&1&0&1&1&0&0\\
+    0&0&1&1&0&1&0 & 0&0&1&0&1&1&0\\
+    0&0&0&1&1&0&1 & 0&0&0&1&0&1&1\\
+    1&0&0&0&1&1&0 & 1&0&0&0&1&0&1\\
+    0&1&0&0&0&1&1 & 1&1&0&0&0&1&0\\
+    1&0&1&0&0&0&1 & 0&1&1&0&0&0&1
+  \end{array}\right).
+\]
+Every row of $H$ has weight $6$ (and every column weight $3$), and $H$ has rank
+$7$, so it is a sparse parity-check matrix of a $[14,7]$-code. Suppose the error is
+$\vv{e} = \vv{e}_2$, a single error in coordinate $2$ (counting from $0$). The
+syndrome is the corresponding column of $H$, $\vv{s} = 0110001$, and the number of unsatisfied parity checks in each coordinate is
+\[
+  (1,1,3,1,1,1,1,\ 0,2,2,1,2,1,1).
+\]
+Only coordinate $2$ reaches the threshold $b = 3$, so one iteration flips
+exactly the wrong bit.
+\end{example}
+
+The error-correction capability of bit flipping grows with the length $n$, and
+LDPC codes essentially reach the Shannon capacity in practice. Unlike algebraic
+decoders, however, bit flipping is \emph{probabilistic}: there is no designed
+distance below which it is guaranteed to succeed. Its \emph{decoding failure
+rate (DFR)}, the probability that a random error of the given weight is not
+corrected, is only known through simulations and heuristic models. Moving from
+LDPC to MDPC codes increases $w$, which makes each check less reliable, so that
+MDPC codes correct fewer errors than LDPC codes of the same length.
+
+Despite their worse performance, MDPC codes are preferable since McEliece variants based on QC-LDPC codes were broken~\cite{OTM10}, because the rows of the secret $H$ are low-weight codewords of the dual code, and these can be found efficiently when $w$ is constant. Using MDPC codes~\cite{MIS13} we can choose $w$ just large enough, about $\sqrt{n}$ up to logarithmic factors, that finding a weight-$w$ dual codeword is as hard as decoding a generic code. Bit flipping still works at this density, although it corrects fewer errors, roughly $t \approx \sqrt{n}$. Using MDPC codes the code looks random to the attacker, and we get what we claimed in the beginning: its only structure is the existence of the sparse matrix $H$, and there is no algebraic structure that a distinguisher could
+exploit.
