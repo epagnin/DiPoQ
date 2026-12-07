@@ -1,5 +1,5 @@
 \section{Code-Based Zero Knowledge and Signatures}\label{sec:cbzk}
-Digital signature schemes are an important cryptographic primitive. They are usually constructed using one of two paradigms: hash-and-sign and the Fiat-Shamir. The hash-and-sign paradigm makes use of a hash function and a public-key encryption scheme to construct a digital signature. The properties of available cryptosystems unfortunately make them unsuitable for use in this paradigm \cite{sendrier_code-based_2017}. Therefore, most digital signature candidates from codes use the Fiat-Shamir paradigm, which turns a Zero-Knowledge protocol into a signature scheme.
+Digital signature schemes are an important cryptographic primitive. They are usually constructed using one of two paradigms: hash-and-sign and Fiat-Shamir. The hash-and-sign paradigm makes use of a hash function and a public-key encryption scheme to construct a digital signature. The properties of available code-based cryptosystems unfortunately make them unsuitable for use in this paradigm \cite{sendrier_code-based_2017}. Therefore, most digital signature candidates from codes use the Fiat-Shamir paradigm, which turns a Zero-Knowledge (ZK) protocol into a signature scheme.
 
 Hence, this section focuses on describing some zero-knowledge protocols based on codes. We begin by describing Stern's seminal protocol, describe a modern variant called AGS, and finish by discussing the NIST signature candidate Syndrome Decoding in the Head (SDitH).
 
@@ -95,4 +95,69 @@ Instead of a parity-check matrix, the public parameters comprise a generator mat
 The protocol reduces the cheating probability to 1/2 by increasing the challenge space to $2k$ possible challenges, which in turn reduces the number of rounds needed to acheive the desired level of security. The larger challenge space is constructed through the circulant structure of the code. In addition, the authors suggest a general compression mechanism which reduces the number of hashes that need to be sent from three (as is shown in the protocol) to two. These improvements reduce the total communication cost by 40\% \cite{aguilar_new_2011} compared to previous Stern-type protocols.
 
 
-\subsection{A new approach: SDitH}
+\subsection{A New Approach: SDitH}
+At the time of writing, no Stern-type scheme has acheived a cheating probability (soundness error) lower than 1/2. More recently, however, there emerged zero-knowledge protocols for the SD problem based on the Multi-Party Computation in the Head (MPCitH) paradigm, that instead acheived an arbitrary soundness error of $1/N$ at the cost of more computations. One such scheme is Syndrome Decoding in the Head (SDitH) proposed in 2022 \cite{feneuil_syndrome_2022}. A Fiat-Shamir-based digital signature scheme from SDitH was submitted to the NIST call for additional digital signature schemes. An improved version remains in the third round.
+
+% Explain core idea: proving y = Hx with an efficient way to prove wt(x) \leq w by polynomial evaluation.
+
+% Explain that they do it in a special setting where x is split into d chunks with weight constraints imposed on each, we only give d = 1 here for simplicity.
+
+% Explain steps of the protocol
+
+\begin{figure}[h]
+\centering
+\footnotesize
+\begin{minipage}{\linewidth}
+\raggedright
+\textbf{System parameters:} $n,k,w,N,t \in \mathbb{N}_+$; fields $\Fsd \subseteq \Fpoly \subseteq \Fpts$ with $|\Fpoly| \ge n$;
+distinct $\gamma_1,\dots,\gamma_n \in \Fpoly$; $F(X) = \prod_{\ell=1}^{n}(X-\gamma_\ell)$;
+Lagrange basis $L_\ell(X) = \prod_{\ell' \neq \ell} \frac{X-\gamma_{\ell'}}{\gamma_\ell-\gamma_{\ell'}}$;
+a commitment scheme $\Com$ and a hash function $\Hash$\\
+\textbf{Public key:} $\vv{H} = (\vv{H}' \mid \vv{I}_{n-k}) \in \Fsd^{(n-k)\times n}$ and $\vv{y} = \vv{H}\vv{x} \in \Fsd^{\,n-k}$\\
+\textbf{Private key:} $\vv{x} = (\vv{x}_A \mid \vv{x}_B) \in \Fsd^{\,n}$ with $\wt(\vv{x}) \le w$
+\end{minipage}
+
+\medskip
+\pseudocode[codesize=\footnotesize,jot=-2pt]{%
+\textbf{Prover} \< \< \textbf{Verifier} \\[0.5ex][\hline]
+\< \< \\[-0.5\baselineskip]
+\pccomment{Witness polynomials} \< \< \\
+E \subseteq [n],\ |E| = w,\ \mathrm{supp}(\vv{x}) \subseteq E \< \< \\
+Q(X) \gets \textstyle\prod_{\ell \in E}(X-\gamma_\ell) \< \< \\
+S(X) \gets \textstyle\sum_{\ell=1}^{n} x_\ell L_\ell(X) \< \< \\
+P(X) \gets S(X)\,Q(X) / F(X) \< \< \\
+\pccomment{Inputs of the $N$ parties} \< \< \\
+\text{sample } N\text{-sharings } \sh{\vv{x}_A}, \sh{Q}, \sh{P} \< \< \\
+a_j, b_j \sample \Fpts,\ c_j \gets a_j b_j,\ \ j \in [t] \< \< \\
+\text{sample } N\text{-sharings } \sh{a_j}, \sh{b_j}, \sh{c_j} \< \< \\
+\mathsf{state}_i \gets \big(\sh{\vv{x}_A}_i, \sh{Q}_i, \sh{P}_i, \< \< \\
+\phantom{\mathsf{state}_i \gets \big(}(\sh{a_j}_i, \sh{b_j}_i, \sh{c_j}_i)_{j}\big) \< \< \\
+\mathsf{com}_i \gets \Com(\mathsf{state}_i; \rho_i),\ \ i \in [N] \< \< \\
+h \gets \Hash(\mathsf{com}_1, \dots, \mathsf{com}_N) \< \sendmessageright*[1.2cm]{h} \< \\
+\< \sendmessageleft*[1.2cm]{(r_j, \varepsilon_j)_{j}} \< r_j, \varepsilon_j \sample \Fpts,\ j \in [t] \\
+\pccomment{Simulate the MPC protocol} \< \< \\
+\sh{\vv{x}_B} \gets \vv{y} - \vv{H}'\sh{\vv{x}_A} \< \< \\
+\sh{\vv{x}} \gets (\sh{\vv{x}_A} \mid \sh{\vv{x}_B}) \< \< \\
+\pcfor j \in [t] \pcdo \< \< \\
+\pcind \sh{S(r_j)} \gets \textstyle\sum_{\ell} \sh{x_\ell}\, L_\ell(r_j) \< \< \\
+\pcind \sh{Q(r_j)} \gets \sh{Q}(r_j) + r_j^{\,w} \< \< \\
+\pcind \sh{P(r_j)} \gets \sh{P}(r_j) \< \< \\
+\pcind \sh{\alpha_j} \gets \varepsilon_j \sh{Q(r_j)} + \sh{a_j} \< \< \\
+\pcind \sh{\beta_j} \gets \sh{S(r_j)} + \sh{b_j} \< \< \\
+\pcind \text{open } \sh{\alpha_j}, \sh{\beta_j} \text{ to get } \alpha_j, \beta_j \< \< \\
+\pcind \sh{v_j} \gets \varepsilon_j F(r_j) \sh{P(r_j)} - \sh{c_j} \< \< \\
+\pcind \phantom{\sh{v_j} \gets{}} + \alpha_j \sh{b_j} + \beta_j \sh{a_j} - \alpha_j\beta_j \< \< \\
+h' \gets \Hash\big((\sh{\alpha_j}, \sh{\beta_j}, \sh{v_j})_{j\in[t]}\big) \< \sendmessageright*[1.2cm]{h'} \< \\
+\< \sendmessageleft*[1.2cm]{i^*} \< i^* \sample [N] \\
+\mathsf{rsp} \gets \big((\mathsf{state}_i, \rho_i)_{i \neq i^*}, \mathsf{com}_{i^*}, \< \< \\
+\phantom{\mathsf{rsp} \gets \big(}(\sh{\alpha_j}_{i^*}, \sh{\beta_j}_{i^*})_{j}\big) \< \sendmessageright*[1.2cm]{\mathsf{rsp}} \< \\
+\< \< \pcfor i \neq i^*: \mathsf{com}_i \gets \Com(\mathsf{state}_i; \rho_i) \\
+\< \< \text{check } h = \Hash(\mathsf{com}_1, \dots, \mathsf{com}_N) \\
+\< \< \text{rerun parties } i \neq i^* \text{ to get} \\
+\< \< \quad \sh{\alpha_j}_i, \sh{\beta_j}_i, \sh{v_j}_i,\ j \in [t] \\
+\< \< \sh{v_j}_{i^*} \gets -\textstyle\sum_{i \neq i^*} \sh{v_j}_i \\
+\< \< \text{check } h' = \Hash\big((\sh{\alpha_j}, \sh{\beta_j}, \sh{v_j})_{j}\big)
+}
+\caption{The SD-in-the-Head zero-knowledge protocol (standard case $d=1$)}
+\label{alg:sdith}
+\end{figure}
