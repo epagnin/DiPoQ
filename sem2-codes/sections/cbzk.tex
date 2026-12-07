@@ -1,7 +1,7 @@
 \section{Code-Based Zero Knowledge and Signatures}\label{sec:cbzk}
+Digital signature schemes are an important cryptographic primitive. They are usually constructed using one of two paradigms: hash-and-sign and the Fiat-Shamir. The hash-and-sign paradigm makes use of a hash function and a public-key encryption scheme to construct a digital signature. The properties of available cryptosystems unfortunately make them unsuitable for use in this paradigm \cite{sendrier_code-based_2017}. Therefore, most digital signature candidates from codes use the Fiat-Shamir paradigm, which turns a Zero-Knowledge protocol into a signature scheme.
 
-\subsection{Overwiew}
-We are interested in ZK because we can construct signatures using FS.
+Hence, this section focuses on describing some zero-knowledge protocols based on codes. We begin by describing Stern's seminal protocol, describe a modern variant called AGS, and finish by discussing the NIST signature candidate Syndrome Decoding in the Head (SDitH).
 
 \subsection{Stern's Protocol}
 The seminal scheme for code-based zero-knowledge protocols is Stern's protocol \cite{stern_new_1994}. Since many later schemes build on the same skeleton and the scheme is easy to understand, we give it here, in the form given in \cite{overbeck_code-based_2009}, as a soft start to code-based zero knowledge.

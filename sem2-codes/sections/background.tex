@@ -539,10 +539,11 @@ Every linear code is equivalent to a linear code with a generator matrix in
 standard form.
 \end{theorem}
 
-\begin{proof}
+\begin{proof}\label{thm:equiv}
 Bring any generator matrix to reduced row echelon form by elementary row
-operations (which do not change the code), then permute the columns so that the
-pivot columns come first.
+operations (which do not change the code) using an invertible matrix $U$, then permute the columns so that the
+pivot columns come first using a permutation matrix $P$. In other words forming the product 
+\[ UGP = [ I_k \quad X ] \] brings $G$ into systematic form.
 \end{proof}
 
 The same procedure gives an algorithm that, from any spanning set $S$ of $C$,

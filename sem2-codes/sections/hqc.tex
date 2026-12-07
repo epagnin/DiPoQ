@@ -57,7 +57,8 @@ efficient decoder.
 The term $\vv{h}\vv{y}\vv{r}_2$ plays the role of a Diffie--Hellman key: the
 receiver computes it as $(\vv{h}\vv{r}_2)\vv{y}$ and the sender as
 $(\vv{h}\vv{y})\vv{r}_2$, but both only know it up to a sparse error. Hiding
-$\vv{y}$ in $\vv{s}$, or $\vv{r}_2$ in $\vv{u}$, is a syndrome decoding problem.
+$\vv{y}$ in $\vv{s}$, or $\vv{r}_2$ in $\vv{u}$, is a syndrome decoding problem
+(Definition~\ref{def:sd}).
 Table~\ref{tab:elgamal} compares this with ElGamal encryption. The same template
 appears in Alekhnovich's cryptosystem~\cite{ale03} and, with ``sparse'' replaced
 by ``small'', in the Ring-LWE scheme of Lyubashevsky, Peikert and
@@ -267,7 +268,8 @@ parity-check matrix
 \end{definition}
 
 By Lemma~\ref{lem:rot}(i), syndromes of these codes are computed with ring
-operations. Writing syndromes as columns, $H\vv{a}^T = \vv{s}^T$:
+operations. We write syndromes as columns, $H\vv{a}^T = \vv{s}^T$, which is
+the transpose of $S(\vv{a}) = \vv{a}H^T$ in Definition~\ref{def:syndrome}:
 \begin{align*}
   s = 2,\ H = (I_n \ \rot(\vv{h})): \quad
     & H(\vv{x}, \vv{y})^T = (\vv{x} + \vv{h}\cdot\vv{y})^T, \\
@@ -281,29 +283,16 @@ the sparse vector $(\vv{x}, \vv{y})$ for an index-$2$ QC code. The ciphertext
 $(\vv{u}, \vv{v} - \vv{m}G)$ is the syndrome of $(\vv{r}_1, \vv{e}, \vv{r}_2)$
 for the index-$3$ QC code built from $\vv{h}$ and $\vv{s}$.
 
-\paragraph{Syndrome decoding.} The underlying generic problems
-(Section~\ref{sec:hardness}) are the following.
-
-\begin{definition}[SD and DSD]
-Let $H \in \F_2^{(n-k) \times n}$ be uniformly random, let $\vv{e} \in
-\mathcal{S}_w^n$ be uniformly random, and let $\vv{s}^T = H\vv{e}^T$.
-\begin{itemize}
-  \item \emph{Syndrome Decoding} (SD): given $(H, \vv{s})$, find
-    $\vv{e}' \in \F_2^n$ with $\wt(\vv{e}') \leq w$ and $H\vv{e}'^T = \vv{s}^T$.
-  \item \emph{Decisional Syndrome Decoding} (DSD): distinguish $(H, \vv{s})$
-    from $(H, \vv{s}')$ with $\vv{s}'$ uniform in $\F_2^{n-k}$.
-\end{itemize}
-\end{definition}
-
-\begin{theorem}[Berlekamp--McEliece--van Tilborg~\cite{BMvT78}]
-The decision version of syndrome decoding (given $H$, $\vv{s}$ and $w$, decide
-whether a solution of weight at most $w$ exists) is NP-complete.
-\end{theorem}
-
-NP-completeness is a worst-case statement. Cryptography needs average-case
-hardness, which is supported by more than sixty years of cryptanalysis
-(Section~\ref{sec:hqc-attacks}). The QC variants restrict $H$ to systematic QC
-matrices and $\vv{e}$ to vectors with the same weight in every block.
+\paragraph{Syndrome decoding.} The search problem behind HQC is the Syndrome
+Decoding (SD) problem of Definition~\ref{def:sd}: find a vector of low weight
+with a given syndrome. Its decision version is NP-complete, and it is believed
+to be hard on average for random codes (Section~\ref{sec:syndrome-decoding}).
+The security proof of HQC relies on its decisional version, the DSD problem of
+Definition~\ref{def:dsd}: syndromes of low-weight vectors look random. HQC uses
+binary codes ($q = 2$) and errors of weight exactly $w$, i.e.\ $\vv{e}$ uniform
+in $\mathcal{S}_w^n$. The QC variants below restrict $H$ to systematic QC
+matrices and the low-weight vector to vectors with the same weight in every
+block.
 
 \begin{definition}[$s$-QCSD and $s$-DQCSD]
 The distribution $s$-QCSD$(n, w)$ samples a uniformly random systematic QC
@@ -1100,18 +1089,18 @@ $1$, accounts for the non-uniform sampler of $\vv{r}_1, \vv{r}_2,
 %=======================================================================
 
 \paragraph{Information set decoding.} The best known attacks on SD, and on the
-QCSD variants, are \emph{information set decoding} (ISD) algorithms, going back
-to Prange~\cite{pra62}. Let $H \in \F_2^{(n-k) \times n}$ and $H\vv{e}^T =
-\vv{s}^T$ with $\wt(\vv{e}) = t$ (in this paragraph $n$ is the length of a
-generic code). Prange's algorithm repeatedly picks a random
-set $I$ of $n - k$ columns such that the submatrix $H_I$ is invertible. It then
-\emph{guesses} that $\vv{e}$ vanishes outside $I$, computes
-$\vv{e}_I^T = H_I^{-1}\vv{s}^T$, and stops if $\wt(\vv{e}_I) = t$. The guess
-is correct if and only if $\Supp(\vv{e}) \subseteq I$.
+QCSD variants, are the information set decoding (ISD) algorithms of
+Section~\ref{sec:isd}. To choose parameters we need their cost. The simplest
+case is Prange's algorithm~\cite{pra62}, i.e.\ Algorithm~\ref{alg:isd} with
+$p = 0$: an iteration with information set $I$ succeeds exactly when the error
+vanishes on $I$, i.e.\ when $\Supp(\vv{e}) \subseteq I^C$. In the following
+lemma, $n$ is the length of a generic $[n,k]$-code and the error has weight $t$.
 
-\begin{lemma}
-One iteration of Prange's algorithm costs a Gaussian elimination and succeeds
-with probability $\binom{n-k}{t}/\binom{n}{t}$. For a code of rate $R = k/n$,
+\begin{lemma}\label{lem:prange}
+Treat $I$ as a uniformly random $k$-subset (for a random code, a constant
+fraction of all $k$-subsets are information sets). One iteration of Prange's
+algorithm costs a Gaussian elimination and succeeds with probability
+$\binom{n-k}{t}/\binom{n}{t}$. For a code of rate $R = k/n$,
 \[
   \Big(\frac{1}{1 - R}\Big)^t \leq \binom{n}{t}\Big/\binom{n-k}{t}
   \leq \Big(\frac{1}{1 - k/(n-t)}\Big)^t,
@@ -1120,15 +1109,16 @@ so for $t = o(n)$ the expected cost is $2^{-t\log_2(1 - R)(1 + o(1))}$.
 \end{lemma}
 
 \begin{proof}
-$I$ is a uniformly random $(n-k)$-subset, and it contains the fixed $t$-set
-$\Supp(\vv{e})$ with probability $\binom{n-t}{n-k-t}/\binom{n}{n-k} =
-\binom{n-k}{t}/\binom{n}{t}$. The ratio equals $\prod_{i=0}^{t-1}
+The complement $I^C$ is a uniformly random $(n-k)$-subset. It contains the
+fixed $t$-set $\Supp(\vv{e})$ with probability
+$\binom{n-t}{n-k-t}/\binom{n}{n-k} = \binom{n-k}{t}/\binom{n}{t}$. The ratio equals $\prod_{i=0}^{t-1}
 \frac{n-i}{n-k-i}$, and each factor lies between $\frac{n}{n-k}$ and
 $\frac{n-t}{n-k-t}$.
 \end{proof}
 
-Later algorithms (Stern~\cite{ste88}, Dumer, MMT, BJMM, May--Ozerov) reduce the
-cost exponentially when $t$ is linear in $n$. In HQC, however, $t = O(\sqrt{n})$,
+Later algorithms (Stern~\cite{ste88}, Dumer, MMT, BJMM, May--Ozerov), which
+correspond to $p > 0$ in Algorithm~\ref{alg:isd} and further refinements, reduce
+the cost exponentially when $t$ is linear in $n$. In HQC, however, $t = O(\sqrt{n})$,
 and Canto Torres and Sendrier~\cite{cs16} showed that in this regime all of them
 have complexity $2^{-t\log_2(1-R)(1 + o(1))}$, so they only improve the $o(1)$
 term. For HQC this gives two attacks:
@@ -1166,8 +1156,9 @@ targeted security levels.
 
 \paragraph{Other attacks.}
 \begin{itemize}
-  \item \emph{Quantum attacks.} Grover's algorithm can speed up the random guessing
-    in ISD quadratically~\cite{ber10}, which roughly halves the exponents. No
+  \item \emph{Quantum attacks.} As noted in Section~\ref{sec:isd}, Grover's
+    algorithm can speed up the search for a good information set
+    quadratically~\cite{ber10}, which roughly halves the exponents. No
     better quantum attack is known; NIST's security categories account for
     this.
   \item \emph{Structural attacks.} If $X^n - 1$ had small factors, an attacker
