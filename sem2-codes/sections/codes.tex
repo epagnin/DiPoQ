@@ -375,7 +375,7 @@ We retrieve cyclic codes by setting $i = 1$. We call this a QC code of \emph{ind
 
 Furthermore, if $n = i a$ for some $a \in \NN$, the generator matrix of the QC code can be represented as a block matrix of $a \times a$ circulant matrices. This is the power of QC codes: it lets us introduce some structure into the code so that they can be efficiently represented (by $i$ polynomials) and implemented (using $i$ shift registers), but does not impose total structure on the full code. Hence, quasi-cyclic codes have a module structure: a QC code $\C \subseteq \F^{ia}_q$ with \emph{index} $i$ is an $R_n$-submodule of $\F^{ia}_q$. QC codes have recently seen popularity in cryptographic constructions.
 
-\subsection{Low/Medium Density Parity Check Codes}
+\subsection{Low/Medium Density Parity Check Codes}\label{sec:mdpc}
 
 Low-density parity-check (LDPC) codes, introduced by Gallager~\cite{Gal62}, are cryptographically interesting since they have no algebraic structure but still have an efficient decoding algorithm. Their lack of structure protects against attacks that exploit algebraic structure, while their efficient decoder still allows for practical cryptography. 
 

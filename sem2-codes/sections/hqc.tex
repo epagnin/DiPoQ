@@ -1,4 +1,4 @@
-\section{HQC: Hamming Quasi-Cyclic}\label{sec:hqc}
+\subsection{HQC: Hamming Quasi-Cyclic}\label{sec:hqc}
 
 HQC (Hamming Quasi-Cyclic) is a code-based key encapsulation mechanism (KEM)
 whose security rests on the hardness of decoding random quasi-cyclic codes, the
@@ -17,7 +17,7 @@ therefore relies only on the hardness of decoding a random quasi-cyclic code,
 and not, as for McEliece, on the assumption that a structured code is
 indistinguishable from a random one.
 
-\subsection{The Scheme}
+\subsubsection{The Scheme}
 
 Let $R = \F_2[X]/(X^n - 1)$, and identify $\vv{a} \in \F_2^n$ with
 $a_0 + a_1X + \dots + a_{n-1}X^{n-1} \in R$ as in Section~\ref{sec:codes}. For
@@ -97,7 +97,7 @@ word has $8$ ones out of $13$, so the majority vote returns $m = 1$. Here
 $\vv{e}' = X^2 + X^5 + X^7 + X^9 + X^{12}$ has weight $5$.
 \end{example}
 
-\subsection{Security}
+\subsubsection{Security}
 
 Both public quantities are syndromes of low-weight vectors for random
 quasi-cyclic codes. Writing syndromes as columns,
@@ -156,7 +156,7 @@ ciphertext. Otherwise it outputs a pseudorandom key derived from a secret
 value. The resulting KEM is IND-CCA2 secure in the random-oracle model,
 provided the DFR is below $2^{-\lambda}$ at security level $\lambda$.
 
-\subsection{Instantiation and Parameters}
+\subsubsection{Instantiation and Parameters}
 
 \paragraph{The public code.} The error $\vv{e}'$ is very dense: each of its
 coordinates is $1$ with probability about $0.35$~\cite{hqc26}. HQC therefore

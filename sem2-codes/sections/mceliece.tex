@@ -1,0 +1,169 @@
+\subsection{McEliece}\label{sec:mceliece}
+
+The McEliece cryptosystem~\cite{mceliece_public-key_1978} was the first
+code-based public-key encryption scheme. The receiver chooses a code from a
+family with an efficient decoder, binary Goppa codes in the original proposal,
+and publishes a generator matrix of it that looks random. The decoder is the
+trapdoor. Anyone else who wants to decrypt faces a random-looking linear code,
+for which decoding is hard (Section~\ref{sec:hardness}). With updated
+parameters, the scheme with Goppa codes remains unbroken after more than
+forty-five years. Its modern KEM version, Classic McEliece~\cite{cm22}, was a
+finalist of the NIST standardisation process.
+
+\paragraph{The scheme.} Let $\C$ be an $[n,k]$-code from a family of codes with
+an efficient decoder $\C.\mathsf{Decode}$ that corrects $t$ errors, and write
+$\mathcal{S}^n_t$ for the set of vectors in $\F_2^n$ of weight $t$. The scheme is
+given in Figure~\ref{fig:mceliece}. The receiver hides the generator matrix $G$
+of $\C$ by mixing its rows with a random invertible matrix $S$ and permuting its
+columns with a random permutation matrix $P$.
+
+\begin{figure}[h]
+\centering
+\begin{pchstack}[center]
+\procedure{$\Alg{KeyGen}()$}{%
+\text{choose } \C \text{ with generator matrix } G \\
+S \sample \mathrm{GL}_k(\F_2),\ P \sample \text{perm.\ matrices} \\
+\Gpub \gets SGP \\
+\pcreturn \ek = \Gpub,\ \dk = (S, \C, P)}
+\pchspace
+\procedure{$\Alg{Encrypt}(\ek, \vv{m})$}{%
+\vv{e} \sample \mathcal{S}^n_t \\
+\pcreturn \vv{c} = \vv{m}\Gpub + \vv{e}}
+\pchspace
+\procedure{$\Alg{Decrypt}(\dk, \vv{c})$}{%
+\vv{c}' \gets \vv{c}P^{-1} \\
+\vv{m}' \gets \C.\mathsf{Decode}(\vv{c}') \\
+\pcreturn \vv{m}'S^{-1}}
+\end{pchstack}
+\caption{The McEliece cryptosystem, with message $\vv{m} \in \F_2^k$.
+$\C.\mathsf{Decode}$ returns the message of the nearest codeword.}
+\label{fig:mceliece}
+\end{figure}
+
+Decryption works because $\vv{c}P^{-1} = (\vv{m}S)G + \vv{e}P^{-1}$ is a
+codeword of $\C$ plus the error $\vv{e}P^{-1}$, which still has weight $t$. So
+the decoder returns $\vv{m}S$, and multiplying by $S^{-1}$ gives $\vv{m}$. In
+contrast to HQC (Section~\ref{sec:hqc}), decryption \emph{never} fails.
+
+\begin{example}\label{ex:toy-mceliece}
+Take for $\C$ the Hamming code $\Ham(3,2)$ of Section~\ref{sec:hamming}
+($t = 1$), with the parity-check matrix $H$ given there, and
+\[
+  G = \begin{pmatrix}
+    1&1&1&0&0&0&0\\ 1&0&0&1&1&0&0\\ 0&1&0&1&0&1&0\\ 1&1&0&1&0&0&1
+  \end{pmatrix}, \quad
+  S = \begin{pmatrix} 1&1&0&1\\ 1&0&0&1\\ 0&1&1&1\\ 1&1&0&0 \end{pmatrix},
+  \quad
+  \Gpub = SGP = \begin{pmatrix}
+    1&1&1&1&0&0&0\\ 1&0&0&1&1&0&0\\ 0&1&0&1&1&1&0\\ 1&1&0&0&1&0&1
+  \end{pmatrix},
+\]
+where $P$ moves coordinate $i$ to position $\sigma(i)$ for the permutation
+$\sigma = (1\,3)(2\,7\,4\,5)$. A message in $G$ appears in positions
+$3, 5, 6, 7$ of its codeword. To encrypt $\vv{m} = 1011$ with
+$\vv{e} = 0000010$, compute $\vv{c} = \vv{m}\Gpub + \vv{e} = 0110011 + 0000010
+= 0110001$. To decrypt, undo the permutation: $\vv{c}P^{-1} = 1100100$. Its
+syndrome is $110$, so bit $6$ is flipped, which gives the codeword $1100110$.
+Positions $3, 5, 6, 7$ give $\vv{m}S = 0110$, and
+$\vv{m} = 0110 \cdot S^{-1} = 1011$.
+\end{example}
+
+\paragraph{The Niederreiter variant.} Niederreiter~\cite{nie86} proposed a dual
+version. The public key is a disguised parity-check matrix $\Hpub = SHP$ of
+$\C$. The message is encoded as an error vector $\vv{e} \in \mathcal{S}^n_t$,
+and the ciphertext is its syndrome $\vv{s} = \vv{e}\Hpub^T$. The receiver
+computes $\vv{s}(S^{-1})^T = (\vv{e}P^T)H^T$, the syndrome of
+$\vv{e}P^T$ for $\C$, decodes it, and undoes the permutation. Both variants are
+equally secure~\cite{ldw94}. The Niederreiter ciphertext has only $n - k$ bits,
+and $\Hpub$ can be published in systematic form $(I_{n-k} \mid T)$, so only $T$
+needs to be stored.
+
+\paragraph{Goppa codes.} The security of McEliece depends on the choice of code
+family, since the public matrix must not reveal the code's structure.
+
+\begin{definition}[Binary Goppa code~\cite{gop70}]
+Let $g \in \F_{2^m}[x]$ be irreducible of degree $t \geq 2$, and let
+$L = (\alpha_1, \dots, \alpha_n)$ be distinct elements of $\F_{2^m}$. The
+\emph{binary Goppa code} $\Gamma(L, g)$ consists of all $\vv{c} \in \F_2^n$
+with
+\[
+  \sum_{i=1}^{n} \frac{c_i}{x - \alpha_i} \equiv 0 \pmod{g(x)}.
+\]
+\end{definition}
+
+Here $1/(x - \alpha_i)$ is the inverse modulo $g$, which exists because
+$g(\alpha_i) \neq 0$. $\Gamma(L, g)$ is a binary $[n, \geq n - mt, \geq 2t + 1]$
+code, and Patterson's algorithm~\cite{pat75} decodes up to $t$ errors
+efficiently; see~\cite[Ch.~12]{ms77}. There are roughly $2^{mt}/t$ choices of
+$g$ alone, far too many for an attacker to try them all.
+
+\paragraph{Security.} The security of McEliece rests on two assumptions:
+\begin{itemize}
+  \item \emph{indistinguishability}: $\Gpub$ cannot be distinguished from a
+    uniformly random $k \times n$ generator matrix;
+  \item \emph{hardness of decoding}: the SD problem (Definition~\ref{def:sd})
+    is hard for random codes.
+\end{itemize}
+Under the first assumption, recovering $\vv{m}$ from $\vv{c}$ is SD for a random
+code. The best \emph{message-recovery} attacks are therefore the generic ISD
+algorithms of Section~\ref{sec:isd}, and they determine the parameters. They do
+not help with key recovery~\cite{nist8545}. McEliece's original parameters
+$n = 1024$, $k = 524$, $t = 50$ were broken in practice with an optimised ISD
+algorithm~\cite{blp08}. \emph{Key-recovery} attacks instead try to recover the
+hidden code from $\Gpub$. They broke many alternative families, such as
+generalised Reed--Solomon codes~\cite{ss92} (Niederreiter's original choice) and
+quasi-cyclic LDPC codes~\cite{OTM10}, but not binary Goppa codes. Goppa codes
+can be distinguished from random codes only at high rates~\cite{fgo+11}, and a
+recent distinguisher~\cite{ran24} targets parameters similar to those of
+Classic McEliece but at much higher security levels. Neither affects the
+proposed parameters, although NIST notes that they weaken the argument that the
+scheme is especially conservative~\cite{nist8545}.
+
+The plain scheme is not IND-CPA secure. Given a challenge $\vv{c}$ and candidate
+messages $\vv{m}_0, \vv{m}_1$, an attacker checks whether
+$\wt(\vv{c} - \vv{m}_0\Gpub) = t$. In Example~\ref{ex:toy-mceliece},
+$\wt(\vv{c} - 1011\,\Gpub) = 1$, whereas $\wt(\vv{c} - 0110\,\Gpub) = 4$.
+Classic McEliece is therefore a KEM built on the Niederreiter variant. The
+sender picks a random $\vv{e} \in \mathcal{S}^n_t$, sends its syndrome
+$\vv{s}$, and derives the shared key by hashing $\vv{e}$ and $\vv{s}$. If
+decoding fails, decapsulation outputs a pseudorandom key derived from a secret
+value (implicit rejection). This KEM is IND-CCA2 secure in the quantum
+random-oracle model, assuming only that the original scheme is
+one-way~\cite{cm22,nist8545}.
+
+\paragraph{Parameters.} Classic McEliece uses binary Goppa codes with $n$ close
+to $2^m$ and dimension $k = n - mt$ (Table~\ref{tab:mceliece}). The public key
+is the $mt \times k$ matrix $T$, and the ciphertext is a syndrome of $mt$ bits.
+For example, $\mathtt{mceliece348864}$ has a public key of
+$768 \cdot 2720 / 8 = 261\,120$ bytes and a ciphertext of $768/8 = 96$ bytes.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcccccccc}
+  \toprule
+  Parameter set & Security & $m$ & $n$ & $t$ & $k$ & $|\ek|$ (B) & $|\dk|$ (B)
+  & $|c|$ (B) \\
+  \midrule
+  mceliece348864 & 128 & 12 & 3\,488 & 64 & 2\,720 & 261\,120 & 6\,492 & 96 \\
+  mceliece460896 & 192 & 13 & 4\,608 & 96 & 3\,360 & 524\,160 & 13\,608 & 156 \\
+  mceliece6688128 & 256 & 13 & 6\,688 & 128 & 5\,024 & 1\,044\,992 & 13\,932
+    & 208 \\
+  mceliece6960119 & 256 & 13 & 6\,960 & 119 & 5\,413 & 1\,047\,319 & 13\,948
+    & 194 \\
+  mceliece8192128 & 256 & 13 & 8\,192 & 128 & 6\,528 & 1\,357\,824 & 14\,120
+    & 208 \\
+  \bottomrule
+\end{tabular}
+\caption{Classic McEliece parameter sets with key and ciphertext sizes in
+bytes~\cite{cm22,nist8545}.}
+\label{tab:mceliece}
+\end{table}
+
+Classic McEliece has the smallest ciphertexts of all NIST candidates and fast
+encryption and decryption. Its public keys, however, are about a hundred times
+larger than those of HQC and several hundred times larger than those of ML-KEM,
+and key generation is slow. NIST therefore
+did not select it, citing ``skepticism that it will see widespread use'', but
+noted that it suits applications where public keys are rarely
+transmitted~\cite{nist8545}. Its standardisation as part of ISO/IEC 18033-2 is
+ongoing.
