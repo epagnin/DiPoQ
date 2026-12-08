@@ -145,13 +145,13 @@ $\vv{w}$ is decoded to $1101 - 0100 = 1001$.
   Given a matrix $H \in \F_q^{(n-k) \times n}$, a syndrome $\vv s \in \F_q^{n-k}$ and $u \in \ZZ^+$, find a word $\vv e \in S^{-1}_H(\vv s)$ such that $\wt(\vv e) \leq u$.
 \end{definition}
 The general decoding problem of finding the closest codeword given a word is equivalent to SD \cite{weger_survey_2024}. The hardness of SD depends on $n$, $k$ and $u$. For instance, if $u \geq n-k$, a solution can be found by Gaussian elimination. The hardest instances have $u$ close to the
-Gilbert--Varshamov distance of the code. The corresponding decision problem is NP-complete due to \cite{BMvT78} (who proved it for $q = 2$), but this is a worst-case statement. From multiple decades of experience, it is also believed that this problem is hard in the average case as well, for random linear codes. 
-
-Security proofs for encryption schemes usually need a \emph{decisional} version of SD, which says that syndromes of low-weight vectors look random.
+Gilbert--Varshamov distance of the code. There is a corresponding decision problem, Decisional Syndrome Decoding (DSD), which essentially says that syndromes of low-weight vectors look random.
 
 \begin{definition}[Decisional Syndrome Decoding Problem]\label{def:dsd}
   Let $H \in \F_q^{(n-k) \times n}$ be uniformly random and let $\vv e \in \F_q^n$ be uniformly random among the vectors of weight $u$. The \emph{Decisional Syndrome Decoding} (DSD) problem is to distinguish $(H, \vv e H^T)$ from $(H, \vv s')$ with $\vv s'$ uniform in $\F_q^{n-k}$.
 \end{definition}
+
+Security proofs for encryption schemes usually rely on DSD. This problem is NP-complete due to \cite{BMvT78} (who proved it for $q = 2$), but this is a worst-case statement. From multiple decades of experience, it is also believed that the problem is hard in the average case as well, for random linear codes. 
 
 \subsection{Information Set Decoding}\label{sec:isd}
 To complete the discussion on the hardness of code-based cryptography, we also discuss the most popular algorithm for solving SD in the cryptographic community: Information Set Decoding. This is a generic algorithm and has been used to construct decoding attacks on cryptosystems such as McEliece and Niederreiter. The complexity of ISD, being the best generic attack, is often used to set parameters in code-based cryptography.
