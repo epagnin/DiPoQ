@@ -1,1277 +1,206 @@
 \section{HQC: Hamming Quasi-Cyclic}\label{sec:hqc}
 
 HQC (Hamming Quasi-Cyclic) is a code-based key encapsulation mechanism (KEM)
-whose security rests on the hardness of decoding random quasi-cyclic codes,
-the \emph{Quasi-Cyclic Syndrome Decoding} (QCSD) problem. It was introduced by
-Aguilar-Melchor, Blazy, Deneuville, Gaborit and Z\'emor~\cite{abd+18} and
-submitted to the NIST Post-Quantum Cryptography Standardization Project in
-2017. In March 2025, at the end of the fourth round, NIST selected HQC for
-standardisation~\cite{nist8545}. It will be the second post-quantum KEM next to
-the lattice-based ML-KEM~\cite{fips203}, so that a KEM based on a different
-hard problem is available should lattice assumptions be weakened. We follow the
-latest specification, version~5.1~\cite{hqc26}.
+whose security rests on the hardness of decoding random quasi-cyclic codes, the
+\emph{Quasi-Cyclic Syndrome Decoding} (QCSD) problem. It was proposed by
+Aguilar-Melchor, Blazy, Deneuville, Gaborit and Z\'emor~\cite{abd+18}, and in
+March 2025 NIST selected it for standardisation as a second post-quantum KEM
+next to the lattice-based ML-KEM~\cite{nist8545,fips203}. We follow the latest
+specification~\cite{hqc26}.
 
-HQC differs from McEliece-type schemes in one important respect. In McEliece,
-the public key is a disguised generator matrix of a code with an efficient
-decoder, and security relies on the disguise being hard to remove. In HQC, the
-efficiently decodable code $\C$ is \emph{public} and has no secret structure. It
-is only used to remove noise. The secret key is a pair of sparse vectors, and
-the public key is a syndrome of these vectors for a \emph{random} quasi-cyclic
-code. Breaking HQC therefore amounts to decoding a random quasi-cyclic code,
-and there is no hidden structure for an attacker to recover.
+Like Alekhnovich's cryptosystem~\cite{ale03} and the quasi-cyclic framework
+of~\cite[Sec.~3.4]{weger_survey_2024}, HQC does not hide the code it decodes.
+The efficiently decodable code $\C$ is public, and the message is encrypted as a
+codeword of $\C$ plus an error that is too large to decode. Using the secret
+key, the receiver cancels most of this error and decodes the result. Security
+therefore relies only on the hardness of decoding a random quasi-cyclic code,
+and not, as for McEliece, on the assumption that a structured code is
+indistinguishable from a random one.
 
-\paragraph{Organisation.} Section~\ref{sec:hqc-idea} explains the idea of the
-scheme. Sections~\ref{sec:hqc-ring} to~\ref{sec:hqc-code} develop the tools:
-arithmetic in $\F_2[X]/(X^n-1)$, the QCSD problems and the public code $\C$, a
-concatenation of a Reed--Solomon code with a Reed--Muller code.
-Sections~\ref{sec:hqc-defs} to~\ref{sec:hqc-kem} present the encryption
-scheme HQC-PKE, its decryption failure rate and the KEM HQC-KEM with its security
-proof. Section~\ref{sec:hqc-attacks} discusses attacks and parameters, and
-Section~\ref{sec:hqc-summary} ends with a summary and exercises.
+\subsection{The Scheme}
 
-%=======================================================================
-\subsection{The Idea: a Noisy Diffie--Hellman Exchange}\label{sec:hqc-idea}
-%=======================================================================
-
-Work in a commutative ring $R$ in which products of sparse elements are still
-fairly sparse; for HQC, $R = \F_2[X]/(X^n - 1)$ and ``sparse'' means of low
-Hamming weight. Let $\C$ be a public code with generator matrix $G$ and an
-efficient decoder.
-\begin{itemize}
-  \item \emph{Key generation.} Pick a random $\vv{h} \in R$ and sparse
-    $\vv{x}, \vv{y}$. Publish $(\vv{h}, \vv{s})$ with
-    $\vv{s} = \vv{x} + \vv{h}\vv{y}$ and keep $\vv{y}$ secret.
-  \item \emph{Encryption} of $\vv{m}$. Pick sparse $\vv{r}_1, \vv{r}_2,
-    \vv{e}$ and send $\vv{u} = \vv{r}_1 + \vv{h}\vv{r}_2$ and
-    $\vv{v} = \vv{m}G + \vv{s}\vv{r}_2 + \vv{e}$.
-  \item \emph{Decryption.} Compute
-    \[
-      \vv{v} - \vv{u}\vv{y}
-      = \vv{m}G + (\vv{x} + \vv{h}\vv{y})\vv{r}_2 + \vv{e}
-        - (\vv{r}_1 + \vv{h}\vv{r}_2)\vv{y}
-      = \vv{m}G + \underbrace{\vv{x}\vv{r}_2 - \vv{r}_1\vv{y} + \vv{e}}_{
-        \text{sparse}},
-    \]
-    and remove the sparse error with the decoder of $\C$.
-\end{itemize}
-The term $\vv{h}\vv{y}\vv{r}_2$ plays the role of a Diffie--Hellman key: the
-receiver computes it as $(\vv{h}\vv{r}_2)\vv{y}$ and the sender as
-$(\vv{h}\vv{y})\vv{r}_2$, but both only know it up to a sparse error. Hiding
-$\vv{y}$ in $\vv{s}$, or $\vv{r}_2$ in $\vv{u}$, is a syndrome decoding problem
-(Definition~\ref{def:sd}).
-Table~\ref{tab:elgamal} compares this with ElGamal encryption. The same template
-appears in Alekhnovich's cryptosystem~\cite{ale03} and, with ``sparse'' replaced
-by ``small'', in the Ring-LWE scheme of Lyubashevsky, Peikert and
-Regev~\cite{lpr10} that underlies ML-KEM.
-
-\begin{table}[h]
-\centering
-\begin{tabular}{lll}
-  \toprule
-  & ElGamal in a group $\langle g \rangle$ & HQC in $\F_2[X]/(X^n - 1)$ \\
-  \midrule
-  secret key & $a$ & sparse $\vv{x}, \vv{y}$ \\
-  public key & $g,\ A = g^a$ & $\vv{h},\ \vv{s} = \vv{x} + \vv{h}\vv{y}$ \\
-  ciphertext & $U = g^r,\ V = m A^r$ &
-    $\vv{u} = \vv{r}_1 + \vv{h}\vv{r}_2,\
-     \vv{v} = \vv{m}G + \vv{s}\vv{r}_2 + \vv{e}$ \\
-  decryption & $m = V \cdot U^{-a}$ &
-    $\vv{m} = \C.\mathsf{Decode}(\vv{v} - \vv{u}\vv{y})$ \\
-  hard problem & discrete logarithm / DDH & (decisional) QCSD \\
-  \bottomrule
-\end{tabular}
-\caption{HQC as a noisy analogue of ElGamal encryption.}
-\label{tab:elgamal}
-\end{table}
-
-Three questions remain, and each is answered by a piece of coding theory.
-\emph{Which ring?} We need $\F_2[X]/(X^n - 1)$ to have as little algebraic
-structure as possible (Section~\ref{sec:hqc-ring}). \emph{Why is it secure?}
-Recovering $\vv{y}$ from $(\vv{h}, \vv{s})$ is a decoding problem for a
-quasi-cyclic code (Section~\ref{sec:hqc-qcsd}). \emph{Which code $\C$?} The
-error $\vv{x}\vv{r}_2 - \vv{r}_1\vv{y} + \vv{e}$ turns out to have about $35\%$
-of its coordinates equal to $1$, so $\C$ must correct an enormous number of
-errors (Section~\ref{sec:hqc-code}).
-
-%=======================================================================
-\subsection{The Ring \texorpdfstring{$\F_2[X]/(X^n-1)$}{F2[X]/(X\^{}n-1)}}\label{sec:hqc-ring}
-%=======================================================================
-
-Throughout, $R_n = \F_2[X]/(X^n - 1)$ is the ring of Section~\ref{sec:codes} for
-$q = 2$. We write its variable as $X$ because $\vv{x}$ will denote a secret
-vector. As there, we identify $\vv{a} = (a_0, \dots, a_{n-1}) \in \F_2^n$ with
-$a_0 + a_1X + \dots + a_{n-1}X^{n-1} \in R_n$, and we write
-$\mathcal{S}_w^n = \{\vv{a} \in \F_2^n : \wt(\vv{a}) = w\}$.
-
-\begin{definition}[Product and circulant matrix]
-For $\vv{u}, \vv{v} \in \F_2^n$, the \emph{product} $\vv{u} \cdot \vv{v}$ (or
-$\vv{u}\vv{v}$) is the product in $R_n$:
-$(\vv{u}\cdot\vv{v})_k = \sum_{i + j \equiv k \ (\mathrm{mod}\ n)} u_i v_j$. The
-\emph{circulant matrix} of $\vv{v}$ is $\rot(\vv{v}) \in \F_2^{n \times n}$ with
-entries $\rot(\vv{v})_{i,j} = v_{i-j \bmod n}$:
-\[
-  \rot(\vv{v}) = \begin{pmatrix}
-    v_0 & v_{n-1} & \cdots & v_1 \\
-    v_1 & v_0 & \cdots & v_2 \\
-    \vdots & \vdots & \ddots & \vdots \\
-    v_{n-1} & v_{n-2} & \cdots & v_0
-  \end{pmatrix}.
-\]
-Its $j$-th column is the cyclic shift $\Rot_j(\vv{v})$ of
-Section~\ref{sec:codes}, written as a column.
-\end{definition}
-
-\begin{lemma}\label{lem:rot}
-For all $\vv{u}, \vv{v} \in \F_2^n$:
-\begin{itemize}
-  \item[(i)] $\vv{u} \cdot \vv{v} = \vv{u}\,\rot(\vv{v})^T = \vv{v}\,\rot(\vv{u})^T$,
-    and $\rot(\vv{u})\,\vv{v}^T = (\vv{u}\cdot\vv{v})^T$;
-  \item[(ii)] $\rot(\vv{u} + \vv{v}) = \rot(\vv{u}) + \rot(\vv{v})$ and
-    $\rot(\vv{u}\cdot\vv{v}) = \rot(\vv{u})\rot(\vv{v})$, so the circulant
-    matrices form a commutative ring isomorphic to $R_n$;
-  \item[(iii)] $\wt(\vv{u} + \vv{v}) \leq \wt(\vv{u}) + \wt(\vv{v})$ and
-    $\wt(\vv{u}\cdot\vv{v}) \leq \wt(\vv{u})\wt(\vv{v})$;
-  \item[(iv)] the \emph{parity} $\vv{u} \mapsto \vv{u}(1) =
-    \wt(\vv{u}) \bmod 2$ is a ring homomorphism $R_n \to \F_2$.
-\end{itemize}
-\end{lemma}
-
-\begin{proof}
-(i) $(\rot(\vv{u})\vv{v}^T)_k = \sum_j u_{k-j}v_j = (\vv{u}\cdot\vv{v})_k$;
-transposing and using $\vv{u}\vv{v} = \vv{v}\vv{u}$ gives the other identities.
-(ii) Additivity is clear. By (i), $\rot(\vv{u})\rot(\vv{v})\vv{a}^T =
-\rot(\vv{u})(\vv{v}\vv{a})^T = (\vv{u}\vv{v}\vv{a})^T = \rot(\vv{u}\vv{v})\vv{a}^T$
-for all $\vv{a}$. (iii) $\vv{u}\vv{v} = \sum_{i \in \Supp(\vv{u})} X^i\vv{v}$ is a
-sum of $\wt(\vv{u})$ cyclic shifts of $\vv{v}$. (iv) Evaluation at $X = 1$ is
-well defined on $R_n$ because $1^n - 1 = 0$.
-\end{proof}
-
-By (iii), the decryption error $\vv{x}\vv{r}_2 - \vv{r}_1\vv{y} + \vv{e}$ of
-Section~\ref{sec:hqc-idea} has weight at most
-$2\wt(\vv{x})\wt(\vv{r}_2) + \wt(\vv{e})$ when $\wt(\vv{x}) = \wt(\vv{y})$ and
-$\wt(\vv{r}_1) = \wt(\vv{r}_2)$. By (iv), the parity of $\vv{s} = \vv{x} +
-\vv{h}\vv{y}$ is determined by the public $\vv{h}$ and the weights, which will
-matter in Section~\ref{sec:hqc-qcsd}.
-
-\paragraph{Factoring $X^n - 1$.} The ideals of $R_n$ correspond to the factors of
-$X^n - 1$ (Theorem~\ref{thm:gen-poly}). A factor $f$ of small degree gives a
-ring homomorphism $R_n \to \F_2[X]/(f)$ to a much smaller ring, and an attacker
-can map a problem in $R_n$ to that smaller ring. To rule this out, HQC chooses
-$n$ so that $X^n - 1$ has as few factors as possible. The factorisation is
-described by cyclotomic cosets~\cite[Ch.~7]{ms77}.
-
-\begin{definition}[Cyclotomic coset]
-Let $\gcd(n, q) = 1$. The \emph{$q$-cyclotomic coset} of $i$ modulo $n$ is
-$C_i = \{ i q^j \bmod n : j = 0, 1, 2, \dots \}$. The cosets partition
-$\mathbb{Z}/n\mathbb{Z}$.
-\end{definition}
-
-\begin{theorem}\label{thm:cyclotomic}
-Let $\gcd(n, q) = 1$, let $m$ be the order of $q$ modulo $n$, and let $\beta$ be
-a primitive $n$-th root of unity in $\F_{q^m}$. For each cyclotomic coset $C_i$,
-the polynomial $M_i(X) = \prod_{j \in C_i} (X - \beta^j)$ lies in $\F_q[X]$, is
-irreducible over $\F_q$, has degree $|C_i|$, and is the minimal polynomial of
-$\beta^i$. Moreover $X^n - 1 = \prod M_i(X)$, the product taken over the distinct
-cosets.
-\end{theorem}
-
-\begin{proof}[Proof sketch]
-$\beta$ exists because $n \mid q^m - 1$ and $\F_{q^m}^*$ is cyclic
-(Theorem~\ref{thm:cyclic-group}). The $n$ powers $\beta^j$ are distinct roots of
-$X^n - 1$, so $X^n - 1 = \prod_{j=0}^{n-1}(X - \beta^j)$, and grouping the
-factors by cosets gives the product formula. The Frobenius map
-$a \mapsto a^q$ permutes the roots of $M_i$ (it sends $\beta^j$ to
-$\beta^{jq}$), so it fixes the coefficients of $M_i$. The elements fixed by
-Frobenius are exactly the elements of $\F_q$, so $M_i \in \F_q[X]$. Conversely,
-any $f \in \F_q[X]$ with $f(\beta^i) = 0$ also has the roots
-$\beta^{iq}, \beta^{iq^2}, \dots$, hence $M_i \mid f$, so $M_i$ is the minimal
-polynomial of $\beta^i$ and is irreducible.
-\end{proof}
-
-\begin{example}\label{ex:cyclo}
-For $n = 7$, $q = 2$ the cosets are $\{0\}$, $\{1,2,4\}$ and $\{3,6,5\}$, so
-$X^7 - 1 = (X+1)(X^3 + X + 1)(X^3 + X^2 + 1)$. There are $2^3 = 8$ binary cyclic
-codes of length $7$; the one generated by $X^3 + X + 1$ is a $[7,4,3]$ Hamming
-code. For $n = 13$, the powers of $2$ modulo $13$ are
-$1, 2, 4, 8, 3, 6, 12, 11, 9, 5, 10, 7$, so $C_1 = \{1, \dots, 12\}$ and
-$X^{13} - 1 = (X + 1)(1 + X + \dots + X^{12})$ with the second factor
-irreducible.
-\end{example}
-
-\begin{definition}[Primitive prime]
-A prime $n$ is \emph{primitive} (for $q = 2$) if $2$ generates the cyclic group
-$(\mathbb{Z}/n\mathbb{Z})^*$, i.e.\ the order of $2$ modulo $n$ is $n - 1$.
-\end{definition}
-
-For example $13$ is primitive but $7$ is not ($2^3 \equiv 1 \bmod 7$). A
-primitive prime must satisfy $n \equiv \pm 3 \pmod 8$, since otherwise $2$ is a
-square modulo $n$. Artin's conjecture predicts infinitely many primitive primes,
-and in practice they are easy to find.
-
-\begin{proposition}\label{prop:primitive}
-Let $n$ be a primitive prime and $\Phi(X) = 1 + X + \dots + X^{n-1}$. Then:
-\begin{itemize}
-  \item[(i)] $X^n - 1 = (X + 1)\Phi(X)$ with $\Phi$ irreducible over $\F_2$, and
-    $R_n \cong \F_2 \times \F_{2^{n-1}}$;
-  \item[(ii)] $\vv{a} \in R_n$ is invertible if and only if $\wt(\vv{a})$ is
-    odd and $\vv{a} \neq \vv{1} = (1, \dots, 1)$;
-  \item[(iii)] the only binary cyclic codes of length $n$ are $\{\vv{0}\}$, the
-    repetition code, the even-weight code and $\F_2^n$.
-\end{itemize}
-\end{proposition}
-
-\begin{proof}
-(i) The cosets are $C_0 = \{0\}$ and $C_1 = \{2^j \bmod n\} =
-(\mathbb{Z}/n\mathbb{Z})^*$, so by Theorem~\ref{thm:cyclotomic} there are
-exactly two irreducible factors, $X + 1$ and $(X^n - 1)/(X + 1) = \Phi$. They
-are coprime, so the Chinese remainder theorem gives
-$R_n \cong \F_2[X]/(X+1) \times \F_2[X]/(\Phi)$, and the second factor is a field
-with $2^{n-1}$ elements. (ii) $\vv{a}$ is a unit if and only if both of its
-images are non-zero. The image in $\F_2[X]/(X+1) = \F_2$ is
-$\vv{a}(1) = \wt(\vv{a}) \bmod 2$. The image in $\F_2[X]/(\Phi)$ is zero if and
-only if $\Phi \mid \vv{a}$, i.e.\ $\vv{a} \in \{\vv{0}, \Phi\}$ since
-$\deg \vv{a} \leq n - 1 = \deg \Phi$, and $\Phi$ is the vector $\vv{1}$. (iii)
-These codes have generator polynomials $X^n - 1$, $\Phi$, $X + 1$ and $1$, the
-only monic divisors of $X^n - 1$ (Section~\ref{sec:codes}).
-\end{proof}
-
-So when $n$ is a primitive prime, the only non-trivial quotient of $R_n$ is the
-parity map $R_n \to \F_2$, which reveals one bit. HQC takes $n$ to be the
-smallest primitive prime above the length of the public code $\C$:
-\[
-  17\,669 > 17\,664, \qquad 35\,851 > 35\,840, \qquad 57\,637 > 57\,600
-\]
-for HQC-1, HQC-3 and HQC-5. The $\ell = n - \text{length}(\C)$ extra coordinates
-($5$, $11$ and $37$) are \emph{truncated}: $\Trunc(\vv{a}, \ell)$ deletes the
-last $\ell$ coordinates of $\vv{a} \in \F_2^n$.
-
-%=======================================================================
-\subsection{Quasi-Cyclic Syndrome Decoding}\label{sec:hqc-qcsd}
-%=======================================================================
-
-Recall from Section~\ref{sec:codes} that a quasi-cyclic (QC) code of index $s$
-consists of $s$ blocks of length $n$ that are shifted cyclically at the same
-time. HQC uses QC codes with a parity-check matrix in systematic form.
-
-\begin{definition}[Systematic QC codes]
-A \emph{systematic QC code of index $s$ and rate $1/s$} is a $[sn, n]$-code with a
-parity-check matrix
-\[
-  H = \begin{pmatrix}
-    I_n & 0 & \cdots & 0 & \rot(\vv{h}_1) \\
-    0 & I_n & & 0 & \rot(\vv{h}_2) \\
-    \vdots & & \ddots & & \vdots \\
-    0 & 0 & \cdots & I_n & \rot(\vv{h}_{s-1})
-  \end{pmatrix} \in \F_2^{(s-1)n \times sn},
-  \qquad \vv{h}_1, \dots, \vv{h}_{s-1} \in \F_2^n.
-\]
-\end{definition}
-
-By Lemma~\ref{lem:rot}(i), syndromes of these codes are computed with ring
-operations. We write syndromes as columns, $H\vv{a}^T = \vv{s}^T$, which is
-the transpose of $S(\vv{a}) = \vv{a}H^T$ in Definition~\ref{def:syndrome}:
-\begin{align*}
-  s = 2,\ H = (I_n \ \rot(\vv{h})): \quad
-    & H(\vv{x}, \vv{y})^T = (\vv{x} + \vv{h}\cdot\vv{y})^T, \\
-  s = 3,\ H = \begin{pmatrix} I_n & 0 & \rot(\vv{h}) \\
-    0 & I_n & \rot(\vv{s}) \end{pmatrix}: \quad
-    & H(\vv{r}_1, \vv{e}, \vv{r}_2)^T
-      = (\vv{r}_1 + \vv{h}\cdot\vv{r}_2,\ \vv{e} + \vv{s}\cdot\vv{r}_2)^T.
-\end{align*}
-So the public key $\vv{s} = \vv{x} + \vv{h}\vv{y}$ of HQC is the syndrome of
-the sparse vector $(\vv{x}, \vv{y})$ for an index-$2$ QC code. The ciphertext
-$(\vv{u}, \vv{v} - \vv{m}G)$ is the syndrome of $(\vv{r}_1, \vv{e}, \vv{r}_2)$
-for the index-$3$ QC code built from $\vv{h}$ and $\vv{s}$.
-
-\paragraph{Syndrome decoding.} The search problem behind HQC is the Syndrome
-Decoding (SD) problem of Definition~\ref{def:sd}: find a vector of low weight
-with a given syndrome. Its decision version is NP-complete, and it is believed
-to be hard on average for random codes (Section~\ref{sec:syndrome-decoding}).
-The security proof of HQC relies on its decisional version, the DSD problem of
-Definition~\ref{def:dsd}: syndromes of low-weight vectors look random. HQC uses
-binary codes ($q = 2$) and errors of weight exactly $w$, i.e.\ $\vv{e}$ uniform
-in $\mathcal{S}_w^n$. The QC variants below restrict $H$ to systematic QC
-matrices and the low-weight vector to vectors with the same weight in every
-block.
-
-\begin{definition}[$s$-QCSD and $s$-DQCSD]
-The distribution $s$-QCSD$(n, w)$ samples a uniformly random systematic QC
-matrix $H$ of index $s$ (i.e.\ uniform $\vv{h}_1, \dots, \vv{h}_{s-1}$) and
-$\vv{a} = (\vv{a}_1, \dots, \vv{a}_s)$ with every $\vv{a}_i$ uniform in
-$\mathcal{S}^n_w$, and outputs $(H, H\vv{a}^T)$. The \emph{decisional} problem
-$s$-DQCSD$(n,w)$ is to distinguish this distribution from the uniform
-distribution on pairs $(H, \vv{s})$.
-\end{definition}
-
-\paragraph{Parity and truncation.} As stated, 2-DQCSD is easy. By
-Lemma~\ref{lem:rot}(iv),
-\[
-  (\vv{x} + \vv{h}\vv{y})(1) = \vv{x}(1) + \vv{h}(1)\,\vv{y}(1)
-  \equiv w + \vv{h}(1)\,w \pmod 2,
-\]
-whereas a uniform $\vv{s}$ has parity $0$ or $1$ with probability $1/2$ each.
-The specification therefore conditions on parities. Let
-$\F^n_{2,b} = \{\vv{a} \in \F_2^n : \vv{a}(1) = b\}$.
-
-\begin{definition}[2-DQCSD-P]
-Let $b_1 \in \F_2$ and $b_2 = w + b_1 w \bmod 2$. Given $(\vv{h}, \vv{s})$ with
-$\vv{h}$ uniform in $\F^n_{2, b_1}$, decide whether $\vv{s} = \vv{x} +
-\vv{h}\vv{y}$ for uniform $\vv{x}, \vv{y} \in \mathcal{S}^n_w$, or $\vv{s}$ is
-uniform in $\F^n_{2,b_2}$.
-\end{definition}
-
-\begin{definition}[3-DQCSD-PT]
-Let $b_1, b_2 \in \F_2$, $b_3 = w + b_1 w \bmod 2$ and $0 \leq \ell < n$. Let
-$\vv{h}$ and $\vv{s}$ be uniform in $\F^n_{2,b_1}$ and $\F^n_{2,b_2}$. Given
-$(\vv{h}, \vv{s}, \vv{u}, \vv{v})$, decide whether
-\[
-  \vv{u} = \vv{r}_1 + \vv{h}\vv{r}_2, \quad
-  \vv{v} = \Trunc(\vv{e} + \vv{s}\vv{r}_2, \ell)
-  \qquad \text{for uniform } \vv{r}_1, \vv{e}, \vv{r}_2 \in \mathcal{S}^n_w,
-\]
-or $\vv{u}$ is uniform in $\F^n_{2,b_3}$ and $\vv{v}$ is uniform in
-$\F_2^{n - \ell}$.
-\end{definition}
-
-Restricting to fixed parities costs at most one bit of security and rules out
-the trivial distinguisher above. Truncating $\ell \ll n$ coordinates has a
-negligible effect against the best known attacks, and it also breaks the
-quasi-cyclic symmetry that an attacker might exploit. No NP-hardness result is
-known for the QC variants. Their hardness is a conjecture, supported by the fact
-that the best known attacks are generic decoding algorithms, with only a small
-speed-up from the cyclic structure (Section~\ref{sec:hqc-attacks}).
-
-%=======================================================================
-\subsection{The Public Code: Concatenated Reed--Muller and Reed--Solomon Codes}\label{sec:hqc-code}
-%=======================================================================
-
-HQC needs a public binary code $\C$ of dimension $k \in \{128, 192, 256\}$ (the
-length of the encapsulated message) with a fast decoder for very noisy words: we
-will see that each coordinate of the error is $1$ with probability about $0.35$.
-HQC uses a \emph{concatenated code}~\cite{for66,agz20}: an outer Reed--Solomon
-code over $\F_{256}$ whose symbols are encoded by an inner duplicated
-Reed--Muller code. This subsection builds the two components and puts them
-together.
-
-\subsubsection{Cyclic codes: dimension and systematic encoding}
-
-\begin{lemma}\label{lem:cyclic-dim}
-Let $g \in \F_q[X]$ be a monic divisor of $X^n - 1$ of degree $r$, and let
-$C = \langle g \rangle \subseteq R_n$. Then:
-\begin{itemize}
-  \item[(i)] every $c \in C$ (as a polynomial of degree $< n$) is $c = a g$ in
-    $\F_q[X]$ for a unique $a$ with $\deg a < n - r$; hence $\dim C = n - r$,
-    and $g, Xg, \dots, X^{n-r-1}g$ is a basis;
-  \item[(ii)] \emph{systematic encoding}: for a message $u$ with
-    $\deg u < n - r$, the polynomial
-    $c(X) = X^r u(X) - \big(X^r u(X) \bmod g(X)\big)$ lies in $C$, and its last
-    $n - r$ coefficients are those of $u$.
-\end{itemize}
-\end{lemma}
-
-\begin{proof}
-(i) If $c \in C$, then $c = fg + t(X^n - 1)$ in $\F_q[X]$ for some $f, t$. Since
-$g \mid X^n - 1$, also $g \mid c$, say $c = ag$ with $\deg a = \deg c - r < n - r$.
-Conversely each such $ag$ has degree $< n$ and lies in $C$, and
-$a \mapsto ag$ is injective. (ii) $c$ is divisible by $g$ and has degree $< n$.
-The remainder has degree $< r$, so it does not affect the coefficients of
-$X^r, \dots, X^{n-1}$.
-\end{proof}
-
-\subsubsection{Reed--Solomon codes}
-
-\begin{definition}[Reed--Solomon code~\cite{rs60}]
-Let $\alpha$ be a primitive element of $\F_q$ and $2 \leq \delta \leq q - 1$.
-The (narrow-sense) \emph{Reed--Solomon code} $\RS_q(\delta)$ is the cyclic code
-of length $n = q - 1$ over $\F_q$ with generator polynomial
-\[
-  g(X) = (X - \alpha)(X - \alpha^2)\cdots(X - \alpha^{\delta - 1}).
-\]
-Equivalently, $c \in \RS_q(\delta)$ if and only if
-$c(\alpha) = c(\alpha^2) = \dots = c(\alpha^{\delta-1}) = 0$.
-\end{definition}
-
-Here $g \mid X^{q-1} - 1$ because every non-zero element of $\F_q$ is a root of
-$X^{q-1} - 1$.
-
-\begin{theorem}\label{thm:rs}
-$\RS_q(\delta)$ is a $[q-1, q-\delta, \delta]$-code. In particular it is MDS.
-\end{theorem}
-
-\begin{proof}
-The dimension is $n - (\delta - 1)$ by Lemma~\ref{lem:cyclic-dim}. Suppose that
-a non-zero codeword $c$ has weight $w \leq \delta - 1$, with support
-$\{j_1, \dots, j_w\}$, and put $\beta_l = \alpha^{j_l}$. The conditions
-$c(\alpha^i) = 0$ for $i = 1, \dots, w$ read
-\[
-  \begin{pmatrix}
-    \beta_1 & \beta_2 & \cdots & \beta_w \\
-    \beta_1^2 & \beta_2^2 & \cdots & \beta_w^2 \\
-    \vdots & & & \vdots \\
-    \beta_1^w & \beta_2^w & \cdots & \beta_w^w
-  \end{pmatrix}
-  \begin{pmatrix} c_{j_1} \\ \vdots \\ c_{j_w} \end{pmatrix} = \vv{0}.
-\]
-The determinant is $\beta_1\cdots\beta_w\prod_{l < l'}(\beta_{l'} - \beta_l)$
-(Vandermonde), which is non-zero because the $\beta_l$ are distinct and
-non-zero. Hence $c_{j_1} = \dots = c_{j_w} = 0$, a contradiction. So
-$d \geq \delta = n - k + 1$, and the Singleton bound gives equality.
-\end{proof}
-
-The same argument proves the \emph{BCH bound}: a cyclic code whose generator has
-$\delta - 1$ consecutive powers of a primitive $n$-th root of unity among its roots
-has minimum distance at least $\delta$. Reed--Solomon codes are the BCH codes
-whose roots of unity lie in $\F_q$ itself.
-
-\begin{definition}[Shortened code]
-Let $C$ be an $[n,k,d]$-code and let the first $k$ coordinates be an information
-set. For $0 \leq s < k$, the \emph{shortened code} keeps the codewords whose
-first $s$ coordinates are zero and deletes these coordinates.
-\end{definition}
-
-The shortened code has parameters $[n - s, k - s, \geq d]$: the kept codewords
-form a subspace of dimension $k - s$, and deleting zero coordinates does not
-change weights. A shortened MDS code is again MDS, by the Singleton bound. With
-the systematic encoding of Lemma~\ref{lem:cyclic-dim}(ii), shortening costs
-nothing: we encode messages $u$ of lower degree and omit the leading zero
-coefficients.
-
-\paragraph{Reed--Solomon codes in HQC.} HQC uses
-$\F_{256} = \F_2[X]/(X^8 + X^4 + X^3 + X + 1)$, so a field element is a byte. The
-primitive element is $\alpha = X + 1$ (the byte \texttt{0x03}). The element $X$
-itself is \emph{not} primitive here (its order is $51$), which shows that an
-irreducible modulus does not by itself make $X$ a generator. Starting from
-$\RS_{256}(2t_1 + 1) = [255, 255 - 2t_1, 2t_1 + 1]$, HQC shortens to the codes
-\[
-  \text{HQC-1: } [46, 16, 31],\ t_1 = 15; \qquad
-  \text{HQC-3: } [56, 24, 33],\ t_1 = 16; \qquad
-  \text{HQC-5: } [90, 32, 59],\ t_1 = 29,
-\]
-where $t_1 = \lfloor (d_1 - 1)/2 \rfloor$ is the number of correctable symbol
-errors. Encoding is systematic: $c(X) = X^{n_1 - k_1}u(X) +
-(X^{n_1 - k_1}u(X) \bmod g(X))$ (in characteristic $2$, minus is plus).
-
-\paragraph{Decoding Reed--Solomon codes.} Let $t = \lfloor (\delta-1)/2\rfloor$,
-and suppose that $r = c + e$ is received with $c \in \RS_q(\delta)$ and $e$ of
-weight $\nu \leq t$, non-zero in positions $j_1, \dots, j_\nu$. Call
-$\beta_l = \alpha^{j_l}$ the \emph{error locators} and $e_{j_l}$ the
-\emph{error values}. The decoder proceeds in four steps.
+Let $R = \F_2[X]/(X^n - 1)$, and identify $\vv{a} \in \F_2^n$ with
+$a_0 + a_1X + \dots + a_{n-1}X^{n-1} \in R$ as in Section~\ref{sec:codes}. For
+$\vv{u}, \vv{v} \in \F_2^n$, the product $\vv{u}\vv{v} = \vv{u}\cdot\vv{v}$ is
+taken in $R$. Equivalently, $\vv{u}\vv{v} = \vv{u}\rot(\vv{v})^T$, where
+$\rot(\vv{v})$ is the $n \times n$ circulant matrix whose $j$-th column is the
+cyclic shift $\Rot_j(\vv{v})$. HQC uses two codes:
 \begin{enumerate}
-  \item \emph{Syndromes.} Compute $S_i = r(\alpha^i)$ for $i = 1, \dots, 2t$.
-    Since $c(\alpha^i) = 0$, we get $S_i = e(\alpha^i) =
-    \sum_{l=1}^{\nu} e_{j_l}\beta_l^{\,i}$. Put
-    $S(Z) = \sum_{i=1}^{2t} S_i Z^{i-1}$.
-  \item \emph{Key equation.} Find the \emph{error locator}
-    $\sigma(Z) = \prod_{l=1}^{\nu}(1 - \beta_l Z)$ and the \emph{error evaluator}
-    $\Omega(Z) = \sum_{l=1}^{\nu} e_{j_l}\beta_l\prod_{k \neq l}(1 - \beta_k Z)$
-    from $S(Z)$ (Lemma~\ref{lem:key-eq} and Theorem~\ref{thm:euclid}).
-  \item \emph{Chien search.} The roots of $\sigma$ are the $\beta_l^{-1}$. Find
-    them by evaluating $\sigma$ at $\alpha^{-j}$ for $j = 0, \dots, n-1$. This
-    gives the error positions.
-  \item \emph{Forney's formula~\cite{for65}.} The error values are
-    $e_{j_l} = -\Omega(\beta_l^{-1})/\sigma'(\beta_l^{-1})$, where $\sigma'$ is
-    the formal derivative.
+  \item a public $[n, k]$-code $\C$ with generator matrix $G$ and an efficient
+    decoder $\C.\mathsf{Decode}$;
+  \item a random quasi-cyclic $[2n, n]$-code with parity-check matrix
+    $H = (I_n \ \rot(\vv{h}))$ for a random $\vv{h} \in \F_2^n$, which does not
+    need to be decodable.
 \end{enumerate}
-
-\begin{lemma}[Key equation]\label{lem:key-eq}
-$\sigma(Z)S(Z) \equiv \Omega(Z) \pmod{Z^{2t}}$, with $\sigma(0) = 1$,
-$\deg \sigma = \nu \leq t$ and $\deg \Omega < \nu$.
-\end{lemma}
-
-\begin{proof}
-Using geometric series,
-$S(Z) = \sum_l e_{j_l}\beta_l\sum_{i=0}^{2t-1}(\beta_l Z)^i \equiv
-\sum_l e_{j_l}\beta_l / (1 - \beta_l Z) \pmod{Z^{2t}}$. Multiplying by $\sigma(Z)$
-cancels each denominator and leaves $\Omega(Z)$.
-\end{proof}
-
-Forney's formula follows by differentiating $\sigma$: both
-$\sigma'(\beta_l^{-1}) = -\beta_l\prod_{k \neq l}(1 - \beta_k\beta_l^{-1})$ and
-$\Omega(\beta_l^{-1}) = e_{j_l}\beta_l\prod_{k \neq l}(1 - \beta_k\beta_l^{-1})$
-contain the same product, which is non-zero.
-
-\begin{theorem}[Solving the key equation~\cite{skhn75}]\label{thm:euclid}
-Assume $\nu \leq t$. Run the extended Euclidean algorithm on $r_{-1} = Z^{2t}$
-and $r_0 = S(Z)$, keeping track of $b_i$ with
-$r_i \equiv b_i S(Z) \pmod{Z^{2t}}$ ($b_{-1} = 0$, $b_0 = 1$,
-$b_i = b_{i-2} - q_i b_{i-1}$, where $q_i$ is the quotient of $r_{i-2}$ by
-$r_{i-1}$). Stop at the first $i$ with $\deg r_i < t$. Then
-$(b_i, r_i) = \lambda(\sigma, \Omega)$ for the non-zero constant
-$\lambda = b_i(0)$.
-\end{theorem}
-
-The HQC implementation uses the Berlekamp--Massey algorithm~\cite{ber68}
-instead of Euclid, which finds $\sigma$ as the shortest linear recurrence
-generating $S_1, \dots, S_{2t}$. Either way:
-
-\begin{theorem}
-A Reed--Solomon code $\RS_q(\delta)$ of length $n$ can be decoded up to
-$t = \lfloor(\delta - 1)/2\rfloor$ errors with $O(nt)$ operations in $\F_q$.
-\end{theorem}
-
-\begin{example}\label{ex:rs7}
-Take $q = 7$ and $\alpha = 3$, whose powers $\alpha^0, \dots, \alpha^5$ are
-$1, 3, 2, 6, 4, 5$. For $\delta = 5$ ($t = 2$),
-\[
-  g(X) = (X - 3)(X - 2)(X - 6)(X - 4) = 4 + 2X + 3X^2 + 6X^3 + X^4,
-\]
-and $\RS_7(5)$ is a $[6, 2, 5]$-code. Encode $u = 1 + 2X$ as
-$c = ug = (4, 3, 0, 5, 6, 2)$, and let the error be $e = 3X + 5X^4$, so
-$r = (4, 6, 0, 5, 4, 2)$.
-\begin{enumerate}
-  \item $S_i = r(3^i)$ gives $(S_1, S_2, S_3, S_4) = (1, 2, 2, 4)$, so
-    $S(Z) = 1 + 2Z + 2Z^2 + 4Z^3$.
-  \item Euclid: $Z^4 = (6 + 2Z)S(Z) + (1 + 5Z^2)$, then
-    $S(Z) = (6 + 5Z)(1 + 5Z^2) + (2 + 4Z)$. Now $\deg(2 + 4Z) < t$, so we stop.
-    The cofactors are $b_1 = 1 + 5Z$ and $b_2 = 1 - (6 + 5Z)b_1 = 2 + 3Z^2$.
-    Dividing by $\lambda = 2$ gives $\sigma(Z) = 1 + 5Z^2$ and
-    $\Omega(Z) = 1 + 2Z$.
-  \item $\sigma(Z) = 0 \iff Z^2 = 4 \iff Z \in \{2, 5\}$. The locators are
-    $2^{-1} = 4 = \alpha^4$ and $5^{-1} = 3 = \alpha^1$, so errors occurred in
-    positions $4$ and $1$.
-  \item $\sigma'(Z) = 3Z$. Position $1$: $-\Omega(5)/\sigma'(5) = -4/1 = 3$.
-    Position $4$: $-\Omega(2)/\sigma'(2) = -5/6 = 5$.
-\end{enumerate}
-This recovers $e = 3X + 5X^4$, as expected.
-\end{example}
-
-\subsubsection{Duplicated Reed--Muller codes and Hadamard decoding}
-
-The inner code must encode one byte ($8$ bits) into a short binary word and be
-decodable even when about $35\%$ of the bits are flipped. HQC uses the
-first-order Reed--Muller code $\RM(1,7)$, a $[128, 8, 64]$-code
-(Section~\ref{sec:codes}), repeated several times. Its decoder relies on a
-second description of $\RM(1,m)$ as evaluations of affine functions. For
-$0 \leq j < 2^m$, let $\vv{z}(j) \in \F_2^m$ be the vector of binary digits of
-$j$, least significant first.
-
-\begin{lemma}\label{lem:rm-eval}
-$\RM(1,m) = \{\vv{c}_{\vv{a}, b} : \vv{a} \in \F_2^m, b \in \F_2\}$, where
-$\vv{c}_{\vv{a}, b} = \big(b + \vv{a}\cdot\vv{z}(j)\big)_{j = 0}^{2^m - 1}$.
-\end{lemma}
-
-\begin{proof}
-By induction on the recursion $G_{m+1} = \left(\begin{smallmatrix} G_m & G_m \\
-0\cdots0 & 1\cdots1 \end{smallmatrix}\right)$ of Section~\ref{sec:codes}, the
-first row of $G_m$ is $\vv{1}$ and row $i + 1$ is the $i$-th binary digit
-$(z(j)_i)_j$; see $G_3$ there. The codeword with message $(b, a_1, \dots, a_m)$
-is therefore $\vv{c}_{\vv{a},b}$.
-\end{proof}
-
-\begin{definition}[Duplicated code]
-For a code $C$ and $\mu \geq 1$, the \emph{duplicated code} is
-$\mu \cdot C = \{(\vv{c}, \vv{c}, \dots, \vv{c}) : \vv{c} \in C\}$, with $\mu$
-copies. If $C$ is $[n, k, d]$, then $\mu\cdot C$ is $[\mu n, k, \mu d]$.
-\end{definition}
-
-HQC-1 uses $3\cdot\RM(1,7)$, a $[384, 8, 192]$-code, and HQC-3 and HQC-5 use
-$5\cdot\RM(1,7)$, a $[640, 8, 320]$-code.
-
-\begin{proposition}[Maximum-likelihood decoding via the Hadamard
-transform]\label{prop:hadamard}
-Let $\vv{y} = (\vv{y}^{(1)}, \dots, \vv{y}^{(\mu)})$ be a received word for
-$\mu\cdot\RM(1,m)$. Define $F(j) = \sum_{i=1}^{\mu}(-1)^{y^{(i)}_j}$ for
-$0 \leq j < 2^m$, and its \emph{Hadamard transform}
-$\widehat{F}(\vv{a}) = \sum_{j}(-1)^{\vv{a}\cdot\vv{z}(j)}F(j)$ for
-$\vv{a} \in \F_2^m$. Then
-\[
-  d\big(\vv{y}, (\vv{c}_{\vv{a},b}, \dots, \vv{c}_{\vv{a},b})\big)
-  = \tfrac{1}{2}\big(\mu 2^m - (-1)^b\widehat{F}(\vv{a})\big).
-\]
-Hence a nearest codeword is $\vv{c}_{\vv{a}^*, b^*}$, where $\vv{a}^*$ maximises
-$|\widehat{F}(\vv{a})|$ and $b^* = 0$ if $\widehat{F}(\vv{a}^*) \geq 0$ and
-$b^* = 1$ otherwise. All $2^m$ values $\widehat{F}(\vv{a})$ can be computed with
-$m2^m$ additions (\emph{fast Hadamard transform}).
-\end{proposition}
-
-\begin{proof}
-For bits $y, c$ we have $(-1)^{y + c} = 1 - 2[y \neq c]$. Summing over the
-$\mu 2^m$ coordinates gives
-$\sum_{i,j}(-1)^{y^{(i)}_j + b + \vv{a}\cdot\vv{z}(j)} = \mu 2^m - 2d$, and
-the left-hand side equals $(-1)^b\widehat{F}(\vv{a})$. For the complexity, the
-matrix of the transform is $\left(\begin{smallmatrix} 1 & 1 \\ 1 & -1
-\end{smallmatrix}\right)^{\otimes m}$, which factors into $m$ sparse matrices
-with two non-zero entries per row (as in the fast Fourier transform).
-\end{proof}
-
-For $\RM(1,7)$, this finds the nearest of the $256$ codewords with
-$7 \cdot 128 = 896$ additions, after summing the $\mu$ copies. On a binary
-symmetric channel, nearest-codeword decoding is maximum-likelihood decoding
-(Section~\ref{sec:preliminaries}), the best possible decoder. It corrects far
-more than $\lfloor (d - 1)/2 \rfloor$ \emph{random} errors. In HQC-1, a block of
-$384$ bits receives on average $0.345 \cdot 384 \approx 132$ errors, well above
-$\lfloor 191/2 \rfloor = 95$, yet the block is decoded wrongly with probability
-only about $2^{-10}$ (Section~\ref{sec:hqc-dfr}). This is consistent with
-Shannon's theorem: the rate $8/384 \approx 0.021$ is below the capacity
-$1 - h(0.345) \approx 0.071$ of the binary symmetric channel, where
-$h(p) = -p\log_2 p - (1-p)\log_2(1-p)$ is the binary entropy function.
-
-\subsubsection{Concatenated codes}
-
-\begin{definition}[Concatenated code~\cite{for66}]
-Let $C_{\mathrm{out}}$ be an $[n_1, k_1, d_1]$-code over $\F_{2^{k_2}}$ (the
-\emph{outer code}) and $C_{\mathrm{in}}$ a binary $[n_2, k_2, d_2]$-code (the
-\emph{inner code}). Fix an $\F_2$-linear bijection
-$\psi : \F_{2^{k_2}} \to C_{\mathrm{in}}$; for example, write field elements in
-an $\F_2$-basis and encode with a generator matrix. The \emph{concatenated code}
-is
-\[
-  C = \{(\psi(c_1), \dots, \psi(c_{n_1})) : (c_1, \dots, c_{n_1}) \in
-  C_{\mathrm{out}}\} \subseteq \F_2^{n_1 n_2}.
-\]
-\end{definition}
-
-\begin{theorem}\label{thm:concat}
-The concatenated code is a binary linear $[n_1 n_2, k_1 k_2, \geq d_1 d_2]$-code.
-\end{theorem}
-
-\begin{proof}
-$C_{\mathrm{out}}$ is closed under $\F_{2^{k_2}}$-linear combinations, so in
-particular under $\F_2$-linear ones, and $\psi$ is $\F_2$-linear, so $C$ is
-linear. The map $C_{\mathrm{out}} \to C$ is injective, so
-$|C| = (2^{k_2})^{k_1}$. A non-zero outer codeword has at least $d_1$ non-zero
-symbols, each of which is mapped to a non-zero inner codeword of weight at least
-$d_2$.
-\end{proof}
-
-\paragraph{Decoding.} Decode each block of $n_2$ bits with the inner decoder,
-which gives a word in $\F_{2^{k_2}}^{n_1}$, and then decode this word with the
-outer decoder. The outer decoder succeeds whenever at most
-$t_1 = \lfloor (d_1-1)/2 \rfloor$ blocks were decoded wrongly. A block with at
-most $\lfloor (d_2 - 1)/2 \rfloor$ errors is always decoded correctly, so this
-two-stage decoder corrects \emph{every} error of weight at most
-$(t_1 + 1)\lceil d_2/2 \rceil - 1$. For HQC-1 this is
-$16 \cdot 96 - 1 = 1\,535$ errors out of $17\,664$ bits. As we will see, the
-typical decryption error in HQC-1 has weight about $6\,093$. HQC works anyway,
-because random errors are spread fairly evenly over the blocks.
-
-\begin{table}[h]
-\centering
-\begin{tabular}{lccccc}
-  \toprule
-  & outer RS code over $\F_{256}$ & inner code & concatenated code $\C$
-  & $n$ & $\ell = n - n_1n_2$ \\
-  & $[n_1, k_1, d_1]$ & $[n_2, 8, d_2]$ & $[n_1n_2, 8k_1, \geq d_1d_2]$ & & \\
-  \midrule
-  HQC-1 & $[46, 16, 31]$ & $3 \cdot \RM(1,7) = [384, 8, 192]$
-    & $[17\,664, 128, \geq 5\,952]$ & $17\,669$ & $5$ \\
-  HQC-3 & $[56, 24, 33]$ & $5 \cdot \RM(1,7) = [640, 8, 320]$
-    & $[35\,840, 192, \geq 10\,560]$ & $35\,851$ & $11$ \\
-  HQC-5 & $[90, 32, 59]$ & $5 \cdot \RM(1,7) = [640, 8, 320]$
-    & $[57\,600, 256, \geq 18\,880]$ & $57\,637$ & $37$ \\
-  \bottomrule
-\end{tabular}
-\caption{The public codes of HQC. The specification writes $n_2$ for the
-inner length in bytes ($48$ or $80$) and $n_2'$ for the length in bits; we
-always count bits.}
-\label{tab:hqc-codes}
-\end{table}
-
-Earlier versions of HQC used a BCH code concatenated with a repetition code; the
-Reed--Muller--Reed--Solomon combination was introduced in~\cite{agz20}. It
-combines the strongest possible outer code for its length (MDS, working on
-bytes) with an inner code that has a cheap maximum-likelihood decoder. The HQC
-decoders never report failure: if the error is not corrected, they output a
-wrong message.
-
-%=======================================================================
-\subsection{Public-Key Encryption and KEMs}\label{sec:hqc-defs}
-%=======================================================================
-
-\begin{definition}[PKE]
-A \emph{public-key encryption scheme} with message space $\mathcal{M}$ is a
-triple of algorithms: $\Alg{KeyGen}()$ outputs a key pair $(\ek, \dk)$;
-$\Alg{Encrypt}(\ek, m; \theta)$ outputs a ciphertext $c$, where $\theta$ denotes
-the random coins; $\Alg{Decrypt}(\dk, c)$ outputs a message or $\bot$. It is
-\emph{$\delta$-correct}~\cite{hhk17} if
-\[
-  \mathbb{E}_{(\ek,\dk)}\Big[\max_{m \in \mathcal{M}}
-  \Pr_\theta\big[\Alg{Decrypt}(\dk, \Alg{Encrypt}(\ek, m; \theta)) \neq m\big]\Big]
-  \leq \delta.
-\]
-\end{definition}
-
-\begin{definition}[KEM]
-A \emph{key encapsulation mechanism} is a triple of algorithms:
-$\Alg{KeyGen}()$ outputs $(\ek, \dk)$; $\Alg{Encaps}(\ek)$ outputs a key $K$
-and a ciphertext $c$; $\Alg{Decaps}(\dk, c)$ outputs a key $K'$. It is
-$\delta$-correct if $\Pr[\Alg{Decaps}(\dk, c) \neq K] \leq \delta$ for
-$(K, c) \gets \Alg{Encaps}(\ek)$.
-\end{definition}
-
-A KEM is used to agree on a symmetric key $K$, which then encrypts the actual
-data. Security is defined by games between a challenger and an adversary
-$\mathcal{A}$ (Figure~\ref{fig:games}).
+The public parameters also include weights $w, w_r, w_e$ of order $\sqrt{n}$;
+we write $\mathcal{S}^n_w$ for the set of vectors of weight $w$. The encryption
+scheme HQC-PKE is given in Figure~\ref{fig:hqc-pke}.
 
 \begin{figure}[h]
 \centering
 \begin{pchstack}[center]
-\procedure{$\mathsf{IND\text{-}CPA}_{\mathsf{PKE}}(\mathcal{A})$}{%
-(\ek, \dk) \gets \Alg{KeyGen}() \\
-(m_0, m_1) \gets \mathcal{A}(\ek) \\
-b \sample \{0,1\} \\
-c^* \gets \Alg{Encrypt}(\ek, m_b) \\
-b' \gets \mathcal{A}(\ek, c^*) \\
-\pcreturn [b = b']}
-\pchspace
-\procedure{$\mathsf{IND\text{-}CCA2}_{\mathsf{KEM}}(\mathcal{A})$}{%
-(\ek, \dk) \gets \Alg{KeyGen}() \\
-(K_0, c^*) \gets \Alg{Encaps}(\ek) \\
-K_1 \sample \mathcal{K},\ b \sample \{0,1\} \\
-b' \gets \mathcal{A}^{\Alg{Decaps}(\dk, \cdot)}(\ek, c^*, K_b) \\
-\pcreturn [b = b']}
-\end{pchstack}
-\caption{Security games. In the IND-CCA2 game, $\mathcal{A}$ may query
-$\Alg{Decaps}(\dk, c)$ for every $c \neq c^*$.}
-\label{fig:games}
-\end{figure}
-
-The \emph{advantage} of $\mathcal{A}$ is
-$\mathrm{Adv}(\mathcal{A}) = |\Pr[b' = b] - 1/2|$, and the scheme is IND-CPA
-(resp.\ IND-CCA2) secure if every efficient $\mathcal{A}$ has negligible
-advantage. IND-CPA says that a passive eavesdropper learns nothing about the
-message. IND-CCA2 says that the shared key looks random even to an active
-attacker who can have other ciphertexts decapsulated. IND-CCA2 is the standard
-requirement for a KEM.
-
-%=======================================================================
-\subsection{HQC-PKE}\label{sec:hqc-pke}
-%=======================================================================
-
-\paragraph{Parameters.} A primitive prime $n$; the public code $\C$ of
-Table~\ref{tab:hqc-codes}, of length $n - \ell$ and dimension $k$, with
-generator matrix $G$ and decoder $\C.\mathsf{Decode}$; and weights $w$ (secret
-key) and $w_r = w_e$ (encryption randomness). The scheme is given in
-Figure~\ref{fig:hqc-pke}.
-
-\begin{figure}[h]
-\centering
-\begin{pchstack}[center]
-\procedure{$\Alg{HQC.PKE.KeyGen}()$}{%
+\procedure{$\Alg{KeyGen}()$}{%
 \vv{h} \sample \F_2^n \\
 \vv{x}, \vv{y} \sample \mathcal{S}^n_w \\
-\vv{s} \gets \vv{x} + \vv{h}\cdot\vv{y} \\
-\ek \gets (\vv{h}, \vv{s}),\ \dk \gets \vv{y} \\
-\pcreturn (\ek, \dk)}
+\vv{s} \gets \vv{x} + \vv{h}\vv{y} \\
+\pcreturn \ek = (\vv{h}, \vv{s}),\ \dk = \vv{y}}
 \pchspace
-\procedure{$\Alg{HQC.PKE.Encrypt}(\ek, \vv{m}; \theta)$}{%
+\procedure{$\Alg{Encrypt}(\ek, \vv{m})$}{%
 \vv{r}_1, \vv{r}_2 \sample \mathcal{S}^n_{w_r},\
-  \vv{e} \sample \mathcal{S}^n_{w_e} \text{ (coins } \theta) \\
-\vv{u} \gets \vv{r}_1 + \vv{h}\cdot\vv{r}_2 \\
-\vv{v} \gets \vv{m}G + \Trunc(\vv{s}\cdot\vv{r}_2 + \vv{e}, \ell) \\
+  \vv{e} \sample \mathcal{S}^n_{w_e} \\
+\vv{u} \gets \vv{r}_1 + \vv{h}\vv{r}_2 \\
+\vv{v} \gets \vv{m}G + \vv{s}\vv{r}_2 + \vv{e} \\
 \pcreturn c = (\vv{u}, \vv{v})}
 \pchspace
-\procedure{$\Alg{HQC.PKE.Decrypt}(\dk, c)$}{%
+\procedure{$\Alg{Decrypt}(\dk, c)$}{%
 (\vv{u}, \vv{v}) \gets c \\
-\vv{w} \gets \vv{v} - \Trunc(\vv{u}\cdot\vv{y}, \ell) \\
-\pcreturn \C.\mathsf{Decode}(\vv{w})}
+\pcreturn \C.\mathsf{Decode}(\vv{v} - \vv{u}\vv{y})}
 \end{pchstack}
-\caption{HQC-PKE, with $\vv{m} \in \F_2^k$, $\vv{u} \in \F_2^n$ and
-$\vv{v} \in \F_2^{n - \ell}$.}
+\caption{HQC-PKE, with message $\vv{m} \in \F_2^k$.}
 \label{fig:hqc-pke}
 \end{figure}
 
-\begin{theorem}[Correctness]\label{thm:hqc-correct}
-Let $c = (\vv{u}, \vv{v})$ be an encryption of $\vv{m}$. Then
+Since $R$ is commutative, the term $\vv{h}\vv{y}\vv{r}_2$ cancels in
+decryption:
 \[
-  \vv{v} - \Trunc(\vv{u}\cdot\vv{y}, \ell) = \vv{m}G + \Trunc(\vv{e}', \ell),
-  \qquad \vv{e}' = \vv{x}\cdot\vv{r}_2 - \vv{r}_1\cdot\vv{y} + \vv{e},
+  \vv{v} - \vv{u}\vv{y}
+  = \vv{m}G + (\vv{x} + \vv{h}\vv{y})\vv{r}_2 + \vv{e}
+    - (\vv{r}_1 + \vv{h}\vv{r}_2)\vv{y}
+  = \vv{m}G + \underbrace{\vv{x}\vv{r}_2 - \vv{r}_1\vv{y} + \vv{e}}_{
+    =: \vv{e}'}.
 \]
-so decryption returns $\vv{m}$ if and only if $\C.\mathsf{Decode}$ corrects the
-error $\Trunc(\vv{e}', \ell)$. Moreover
-$\wt(\vv{e}') \leq 2ww_r + w_e$.
-\end{theorem}
+So decryption succeeds whenever $\C.\mathsf{Decode}$ corrects $\vv{e}'$. All of
+$\vv{x}, \vv{y}, \vv{r}_1, \vv{r}_2, \vv{e}$ have low weight, so $\vv{e}'$ has
+weight at most $2ww_r + w_e$. For real parameters this bound is far larger than
+what $\C$ corrects in the worst case, so decryption fails with a small
+probability, the \emph{decryption failure rate} (DFR). The scheme resembles
+ElGamal encryption: $\vv{h}\vv{y}\vv{r}_2$ plays the role of the
+Diffie--Hellman key $g^{ar}$, which the receiver computes as
+$(\vv{h}\vv{r}_2)\vv{y}$ and the sender as $(\vv{h}\vv{y})\vv{r}_2$, both only up
+to a low-weight error.
 
-\begin{proof}
-$\Trunc$ is linear, and $R_n$ is commutative, so
-$\vv{s}\vv{r}_2 - \vv{u}\vv{y} = \vv{x}\vv{r}_2 + \vv{h}\vv{y}\vv{r}_2 -
-\vv{r}_1\vv{y} - \vv{h}\vv{r}_2\vv{y} = \vv{x}\vv{r}_2 - \vv{r}_1\vv{y}$. The
-weight bound is Lemma~\ref{lem:rot}(iii).
-\end{proof}
-
-If $\C$ could correct all errors of weight $2ww_r + w_e$, HQC-PKE would never
-fail. For HQC-1 this would mean $2 \cdot 67 \cdot 76 + 76 = 10\,260$ errors,
-far more than the guaranteed $1\,535$. Correctness is therefore only
-\emph{probabilistic}, and the decryption failure rate must be analysed
-(Section~\ref{sec:hqc-dfr}). Note also that $\vv{x}$ is not needed to decrypt:
-it can be discarded after key generation. Commutativity of $R_n$ is essential
-here, since the term $\vv{h}\vv{y}\vv{r}_2$ must cancel.
-
-\begin{example}[A toy instance]\label{ex:toy-hqc}
-Take $n = 13$, a primitive prime (Example~\ref{ex:cyclo}), $\ell = 1$, and let
-$\C$ be the repetition code $[12, 1, 12]$, decoded by majority vote, which
-corrects up to $5$ errors. With $w = 2$ and $w_r = w_e = 1$ we have
-$2ww_r + w_e = 5$, so this toy scheme \emph{never} fails.
-\begin{itemize}
-  \item \emph{KeyGen.} $\vv{h} = 1 + X^2 + X^3 + X^5 + X^6 + X^9 + X^{10}$,
-    $\vv{x} = X^4 + X^9$, $\vv{y} = X + X^7$. Then
-    $\vv{h}\vv{y} = 1 + X + X^6 + X^9 + X^{11} + X^{12}$ and
-    $\vv{s} = 1 + X + X^4 + X^6 + X^{11} + X^{12}$. As predicted by
-    Lemma~\ref{lem:rot}(iv), $\vv{s}(1) = w + \vv{h}(1)w = 0$.
-  \item \emph{Encrypt} $m = 1$, i.e.\ $\vv{m}G = (1, \dots, 1) \in \F_2^{12}$,
-    with $\vv{r}_1 = X^8$, $\vv{r}_2 = X^3$, $\vv{e} = X^5$:
-    $\vv{u} = \vv{r}_1 + X^3\vv{h} = 1 + X^3 + X^5 + X^6 + X^9 + X^{12}$ and
-    $\vv{s}\vv{r}_2 + \vv{e} = X + X^2 + X^3 + X^4 + X^5 + X^7 + X^9$, so
-    $\vv{v} = 1^{12} + 011111010100 = 100000101011$.
-  \item \emph{Decrypt.} $\vv{u}\vv{y} = X + X^3 + X^4 + X^{12}$, whose
-    truncation is $010110000000$, and
-    $\vv{v} - \Trunc(\vv{u}\vv{y}, 1) = 110110101011$. This word has eight ones,
-    so the majority vote returns $m = 1$. Indeed,
-    $\vv{e}' = (X^7 + X^{12}) + (X^2 + X^9) + X^5$ has weight $5$, and only $4$
-    of its ones survive truncation.
-\end{itemize}
+\begin{example}\label{ex:toy-hqc}
+Let $n = 13$, let $\C$ be the repetition code of length $13$ (decoded by
+majority vote, correcting up to $6$ errors), and let $w = 2$, $w_r = w_e = 1$, so
+that $\wt(\vv{e}') \leq 5$ and decryption never fails. Take
+$\vv{h} = 1 + X^2 + X^3 + X^5 + X^6 + X^9 + X^{10}$, $\vv{x} = X^4 + X^9$ and
+$\vv{y} = X + X^7$. Then $\vv{s} = 1 + X + X^4 + X^6 + X^{11} + X^{12}$. To
+encrypt $m = 1$, i.e.\ $\vv{m}G = (1, \dots, 1)$, with $\vv{r}_1 = X^8$,
+$\vv{r}_2 = X^3$ and $\vv{e} = X^5$, compute
+\[
+  \vv{u} = 1 + X^3 + X^5 + X^6 + X^9 + X^{12}, \qquad
+  \vv{v} = 1 + X^6 + X^8 + X^{10} + X^{11} + X^{12}.
+\]
+The receiver computes $\vv{u}\vv{y} = X + X^3 + X^4 + X^{12}$ and
+$\vv{v} - \vv{u}\vv{y} = 1 + X + X^3 + X^4 + X^6 + X^8 + X^{10} + X^{11}$. This
+word has $8$ ones out of $13$, so the majority vote returns $m = 1$. Here
+$\vv{e}' = X^2 + X^5 + X^7 + X^9 + X^{12}$ has weight $5$.
 \end{example}
 
-\paragraph{HQC-PKE in practice.} The specification differs from
-Figure~\ref{fig:hqc-pke} in ways that save space and protect the
-implementation, without changing the mathematics:
-\begin{itemize}
-  \item $\vv{h}$ is generated from a $32$-byte seed with the extendable-output
-    function SHAKE256, so $\ek = (\mathsf{seed}_{\ek}, \vv{s})$. The decryption
-    key is a $32$-byte seed from which $\vv{y}$ is regenerated.
-  \item $\vv{x}, \vv{y}$ are sampled uniformly from $\mathcal{S}^n_w$ by
-    rejection sampling. The vectors $\vv{r}_1, \vv{r}_2, \vv{e}$ are sampled
-    from the coins $\theta$ with a constant-time algorithm due to
-    Sendrier~\cite{sen21}. Its output is slightly non-uniform, which costs a
-    negligible amount of security, but it avoids the timing leakage that
-    rejection sampling caused in earlier versions~\cite{ghj+22}.
-  \item Multiplication in $R_n$ combines the Toom--Cook and Karatsuba
-    algorithms, and all secret-dependent operations run in constant time.
-\end{itemize}
+\subsection{Security}
 
-%=======================================================================
-\subsection{Decryption Failure Rate}\label{sec:hqc-dfr}
-%=======================================================================
-
-The \emph{decryption failure rate} (DFR) is the probability, over the keys and
-the encryption coins, that HQC-PKE decryption fails. By
-Theorem~\ref{thm:hqc-correct}, it does not depend on the message, so it equals
-the smallest $\delta$ for which HQC-PKE is $\delta$-correct. The DFR matters for
-security as well as for reliability: decryption failures depend on the secret
-key, and an attacker who can trigger and observe them learns information about
-it. This is why the IND-CCA2 bound of Theorem~\ref{thm:hqc-cca} contains a term
-$(q_{\mathrm{RO}} + q_D)\delta$, and why HQC requires $\mathrm{DFR} < 2^{-\lambda}$
-at security level $\lambda$. The analysis has three steps.
-
-\paragraph{Step 1: distribution of one coordinate.}
-
-\begin{proposition}\label{prop:ptilde}
-Let $\vv{x}$ be uniform in $\mathcal{S}^n_w$ and $\vv{r}$ independent and
-uniform in $\mathcal{S}^n_{w_r}$. Every coordinate of $\vv{x}\cdot\vv{r}$ is a
-Bernoulli variable with parameter
+Both public quantities are syndromes of low-weight vectors for random
+quasi-cyclic codes. Writing syndromes as columns,
 \[
-  \tilde{p} = \sum_{l\ \mathrm{odd}}
-    \frac{\binom{w}{l}\binom{n-w}{w_r-l}}{\binom{n}{w_r}}.
+  (I_n \ \rot(\vv{h}))(\vv{x}, \vv{y})^T = \vv{s}^T, \qquad
+  \begin{pmatrix} I_n & 0 & \rot(\vv{h}) \\ 0 & I_n & \rot(\vv{s})
+  \end{pmatrix}(\vv{r}_1, \vv{e}, \vv{r}_2)^T
+  = (\vv{u}, \vv{v} - \vv{m}G)^T.
 \]
-\end{proposition}
+Recovering the secret key from $(\vv{h}, \vv{s})$, or the message from
+$(\vv{u}, \vv{v})$, is therefore an instance of syndrome decoding
+(Definition~\ref{def:sd}) for a quasi-cyclic code of index $2$ or $3$. The
+security proof uses the decisional versions: the
+\emph{$s$-DQCSD} problem is the DSD problem of Definition~\ref{def:dsd},
+restricted to systematic quasi-cyclic parity-check matrices as above and to
+errors of weight $w$ in each of the $s$ blocks.
 
-\begin{proof}
-$(\vv{x}\vv{r})_k = \sum_i x_i r_{k-i} \equiv |\Supp(\vv{x}) \cap (k -
-\Supp(\vv{r}))| \pmod 2$. The set $k - \Supp(\vv{r})$ is a uniform
-$w_r$-subset of $\mathbb{Z}/n\mathbb{Z}$ independent of $\vv{x}$, so the size of
-the intersection is hypergeometric:
-$\Pr[|\cdot| = l] = \binom{w}{l}\binom{n-w}{w_r-l}/\binom{n}{w_r}$.
-\end{proof}
-
-\begin{proposition}\label{prop:pstar}
-If $\vv{x}, \vv{y}, \vv{r}_1, \vv{r}_2, \vv{e}$ are independent and uniform of
-weights $w, w, w_r, w_r, w_e$, then every coordinate of $\vv{e}' =
-\vv{x}\vv{r}_2 - \vv{r}_1\vv{y} + \vv{e}$ is Bernoulli with parameter
-\[
-  p^* = 2\tilde{p}(1 - \tilde{p})\Big(1 - \frac{w_e}{n}\Big)
-  + \big((1-\tilde{p})^2 + \tilde{p}^2\big)\frac{w_e}{n}.
-\]
-\end{proposition}
-
-\begin{proof}
-$e'_k$ is the sum modulo $2$ of three independent bits: $(\vv{x}\vv{r}_2)_k$ and
-$(\vv{r}_1\vv{y})_k$, both Bernoulli($\tilde{p}$), and $e_k$, which is
-Bernoulli($w_e/n$). The sum of the first two is $1$ with probability
-$2\tilde{p}(1 - \tilde{p})$, and adding $e_k$ flips it with probability $w_e/n$.
-\end{proof}
-
-For the parameters of Table~\ref{tab:hqc-params} this gives
-$(\tilde{p}, p^*) = (0.2203, 0.3449)$, $(0.2380, 0.3636)$ and $(0.2493, 0.3750)$
-for HQC-1, -3 and -5. The expected weight of the truncated error is
-$p^* (n - \ell) \approx 6\,093$, $13\,030$ and $21\,598$.
-
-\paragraph{Step 2: the inner code.} The coordinates of $\vv{e}'$ are not
-independent; for instance $\wt(\vv{x}\vv{r}_2) \leq ww_r$, and its parity is
-$ww_r \bmod 2$. The classical analysis nevertheless assumes:
-
-\smallskip
-\noindent\textbf{Model 1.} The coordinates of $\vv{e}'$ are independent, i.e.\
-$\vv{e}'$ is the error of a binary symmetric channel with crossover probability
-$p^*$.
-
-\begin{proposition}[Inner decoding failure]\label{prop:rm-dfr}
-Under Model 1, the maximum-likelihood decoder of
-$\mu\cdot\RM(1,7) = [n_2, 8, d_2]$ fails with probability at most
-\[
-  p_{\mathrm{in}} = 255\sum_{j \geq d_2/2}\binom{d_2}{j}(p^*)^j(1 - p^*)^{d_2 - j}.
-\]
-\end{proposition}
-
-\begin{proof}[Proof sketch]
-By linearity and symmetry of the channel we may assume that $\vv{0}$ was sent,
-so the received word is the error $\vv{e}$. Decoding can only fail if some
-non-zero codeword $\vv{c}$ satisfies $d(\vv{e}, \vv{c}) \leq d(\vv{e}, \vv{0})$.
-For $\wt(\vv{c}) = d_2$, this means that $\vv{e}$ has at least $d_2/2$ ones on
-$\Supp(\vv{c})$, which has the probability in the sum. All non-zero codewords
-except $\vv{1}$ have weight $d_2$; for $\vv{1}$ the event requires $d_2$ errors
-among $2d_2$ positions, which is even less likely for these parameters. A union
-bound over the $255$ non-zero codewords concludes.
-\end{proof}
-
-This bound gives $p_{\mathrm{in}} \approx 2^{-9.1}$, $2^{-13.2}$ and $2^{-10.1}$.
-A refined bound in the specification, which also accounts for ties, gives
-$2^{-9.8}$, $2^{-13.7}$ and $2^{-10.7}$; simulations give $2^{-10.1}$,
-$2^{-13.9}$ and $2^{-10.9}$~\cite{hqc26}.
-
-\paragraph{Step 3: the outer code.}
-
-\begin{theorem}[DFR under Model 1]\label{thm:dfr}
-Under Model 1, the DFR of HQC is at most
-\[
-  \sum_{l = t_1 + 1}^{n_1}\binom{n_1}{l}p_{\mathrm{in}}^{\,l}
-  (1 - p_{\mathrm{in}})^{n_1 - l}.
-\]
+\begin{theorem}[\cite{abd+18,hqc26}]
+HQC-PKE is IND-CPA secure if the 2-DQCSD and 3-DQCSD problems are hard.
 \end{theorem}
 
-\begin{proof}
-The $n_1$ inner blocks occupy disjoint coordinates, so under Model 1 their
-errors are independent, and each block is decoded wrongly with probability at
-most $p_{\mathrm{in}}$. The Reed--Solomon decoder fails only if more than $t_1$
-blocks are wrong, which is a binomial tail. This tail increases with
-$p_{\mathrm{in}}$.
-\end{proof}
+The proof uses two game hops. First, $\vv{s}$ is replaced by a uniform vector,
+which is indistinguishable by 2-DQCSD. Then $(\vv{u}, \vv{v} - \vv{m}G)$ is
+replaced by a uniform pair, which is indistinguishable by 3-DQCSD. After that,
+$\vv{v}$ is a one-time pad on $\vv{m}G$. One technicality is that the parity
+$\vv{a}(1) = \wt(\vv{a}) \bmod 2$ is a ring homomorphism $R \to \F_2$, so
+$\vv{s}(1) = w + \vv{h}(1)w$ is not uniform. The specification therefore uses
+variants of the problems that fix the parities, at a cost of at most one bit of
+security.
 
-With the refined inner bounds, Theorem~\ref{thm:dfr} gives about
-$2^{-117}$, $2^{-186}$ and $2^{-243}$, which is short of the targets
-$2^{-128}, 2^{-192}, 2^{-256}$. Model 1 is, however, pessimistic. The lifts of
-$\vv{x}$ and $\vv{r}_2$ to $\mathbb{Z}[X]/(X^n - 1)$ have a product whose
-coefficients sum to exactly $ww_r$, so the coefficients are slightly negatively
-correlated, and the weight of $\vv{e}'$ concentrates more than a binomial. For
-HQC-1 the variance of $\wt(\Trunc(\vv{e}', \ell))$ is $2\,981$ in simulations,
-$3\,991$ under Model 1 and $2\,981$ under the refined \emph{Model 2} of Bitzer
-et al.~\cite{bdm+26}. Under Model 2 the DFR is $2^{-127.9}$, $2^{-196.4}$ and
-$2^{-257.0}$, and the parameters of Table~\ref{tab:hqc-params} (version 5.1) are
-chosen with this analysis~\cite{hqc26}.
+\paragraph{Hardness.} The decision version of SD is NP-complete~\cite{BMvT78},
+but no such result is known for the quasi-cyclic variants. Their hardness is
+supported by the fact that the best known attacks are the generic ISD
+algorithms of Section~\ref{sec:isd}. When the error weight $t$ is small compared
+to the length, as here, they cost about $(1 - R)^{-t}$ for a code of rate
+$R$~\cite{cs16}. This gives about $2^{2w}$ for recovering $(\vv{x}, \vv{y})$
+($t = 2w$, $R = 1/2$) and $(3/2)^{3w_r}$ for recovering
+$(\vv{r}_1, \vv{e}, \vv{r}_2)$ ($t = 3w_r$, $R = 1/3$). The cyclic structure
+gives the attacker $n$ related instances and a speed-up of only about
+$\sqrt{n}$~\cite{sen11}, and quantum computers roughly halve the exponent with
+Grover's algorithm~\cite{ber10}. To rule out algebraic attacks, $n$ is chosen to
+be a prime such that $2$ generates $(\mathbb{Z}/n\mathbb{Z})^*$. Then
+$X^n - 1 = (X + 1)(1 + X + \dots + X^{n-1})$ with both factors irreducible, so
+$R$ has no small quotient rings except the parity map.
 
-%=======================================================================
-\subsection{HQC-KEM and Security}\label{sec:hqc-kem}
-%=======================================================================
+\paragraph{From PKE to KEM.} HQC-PKE is malleable: if $(\vv{u}, \vv{v})$
+encrypts $\vv{m}$, then $(\vv{u}, \vv{v} + \vv{m}'G)$ encrypts $\vv{m} + \vv{m}'$.
+Moreover, an attacker who can observe decryption failures learns information
+about $\vv{y}$. HQC-KEM therefore applies the Fujisaki--Okamoto
+transform~\cite{fo99,hhk17} with implicit rejection. To encapsulate, the sender
+picks a random $\vv{m}$ and a random salt, and derives both the shared key $K$
+and the encryption randomness from a hash of $\vv{m}$, the salt and the public
+key. To decapsulate, the receiver decrypts, re-encrypts the result with the
+same derived randomness, and outputs $K$ only if this reproduces the
+ciphertext. Otherwise it outputs a pseudorandom key derived from a secret
+value. The resulting KEM is IND-CCA2 secure in the random-oracle model,
+provided the DFR is below $2^{-\lambda}$ at security level $\lambda$.
 
-\begin{theorem}[IND-CPA security of HQC-PKE]\label{thm:hqc-cpa}
-For every IND-CPA adversary $\mathcal{A}$ against HQC-PKE there are
-distinguishers $\mathcal{B}_1$ for 2-DQCSD-P$(n, w)$ and $\mathcal{B}_2$ for
-3-DQCSD-PT$(n, w_r, \ell)$, running in about the same time as $\mathcal{A}$,
-such that
-\[
-  \mathrm{Adv}^{\mathsf{IND\text{-}CPA}}(\mathcal{A}) \leq
-  \mathrm{Adv}^{\mathsf{2\text{-}DQCSD\text{-}P}}(\mathcal{B}_1) +
-  \mathrm{Adv}^{\mathsf{3\text{-}DQCSD\text{-}PT}}(\mathcal{B}_2).
-\]
-\end{theorem}
+\subsection{Instantiation and Parameters}
 
-\begin{proof}
-We use a sequence of games; let $P_i$ be the probability that $b' = b$ in
-Game~$i$.
-\begin{itemize}
-  \item \emph{Game 1} is the IND-CPA game of Figure~\ref{fig:games} for HQC-PKE.
-  \item \emph{Game 2} is Game 1 with $\vv{s}$ replaced by a uniform element of
-    $\F^n_{2,b_2}$, $b_2 = w + \vv{h}(1)w$. Given an instance
-    $(\vv{h}, \vv{s})$ of 2-DQCSD-P, $\mathcal{B}_1$ runs $\mathcal{A}$ with
-    $\ek = (\vv{h}, \vv{s})$, encrypts $\vv{m}_b$ itself (this needs no secret
-    key), and outputs $1$ if $b' = b$. If $\vv{s} = \vv{x} + \vv{h}\vv{y}$, this
-    is Game 1; if $\vv{s}$ is uniform, this is Game 2. Hence
-    $|P_1 - P_2| \leq \mathrm{Adv}(\mathcal{B}_1)$.
-  \item \emph{Game 3} is Game 2 with the ciphertext replaced by
-    $(\vv{u}, \vv{m}_bG + \vv{v}_0)$, where $\vv{u}$ is uniform in
-    $\F^n_{2,b_3}$ and $\vv{v}_0$ is uniform in $\F_2^{n-\ell}$. Given an
-    instance $(\vv{h}, \vv{s}, \vv{u}, \vv{v}_0)$ of 3-DQCSD-PT,
-    $\mathcal{B}_2$ runs $\mathcal{A}$ with $\ek = (\vv{h}, \vv{s})$ and
-    challenge $(\vv{u}, \vv{m}_bG + \vv{v}_0)$. If
-    $(\vv{u}, \vv{v}_0) = (\vv{r}_1 + \vv{h}\vv{r}_2,
-    \Trunc(\vv{e} + \vv{s}\vv{r}_2, \ell))$, this is a genuine encryption, as in
-    Game 2 (this uses $w_e = w_r$). Otherwise it is Game 3. Hence
-    $|P_2 - P_3| \leq \mathrm{Adv}(\mathcal{B}_2)$.
-\end{itemize}
-In Game 3, $\vv{v}_0$ is a one-time pad on $\vv{m}_bG$, so the challenge is
-independent of $b$ and $P_3 = 1/2$. The triangle inequality concludes.
-\end{proof}
-
-\paragraph{Why IND-CPA is not enough.} HQC-PKE is \emph{malleable}: if $(\vv{u},
-\vv{v})$ encrypts $\vv{m}$, then $(\vv{u}, \vv{v} + \vv{m}'G)$ encrypts
-$\vv{m} + \vv{m}'$, so a single decryption query on a modified challenge reveals
-$\vv{m}$. Worse, an attacker who submits ciphertexts with carefully chosen
-errors and observes whether decryption fails learns information about
-$\vv{y}$. The \emph{Fujisaki--Okamoto (FO) transform}~\cite{fo99}, in the modular
-form of Hofheinz, H\"ovelmanns and Kiltz~\cite{hhk17}, converts an IND-CPA
-PKE into an IND-CCA2 KEM:
-\begin{itemize}
-  \item \emph{derandomise}: the encryption coins are derived from the message,
-    $\theta = G(\dots \| \vv{m} \| \dots)$, so that encryption is a
-    deterministic function of $\vv{m}$;
-  \item \emph{re-encrypt}: after decrypting $\vv{m}'$, the receiver re-encrypts
-    it and checks that this gives the received ciphertext, so modified
-    ciphertexts are detected;
-  \item \emph{implicit rejection}: on an invalid ciphertext the receiver does not
-    output an error but a pseudorandom key $\bar{K} = J(\sigma, c)$, derived
-    from a secret $\sigma$. The attacker cannot even tell that rejection
-    happened.
-\end{itemize}
-
-HQC-KEM is shown in Figure~\ref{fig:hqc-kem}. It uses the hash functions $G$
-(SHA3-512, with output split into a $32$-byte key $K$ and $32$-byte coins
-$\theta$), $H, J$ (SHA3-256) and the XOF SHAKE256, each with its own domain
-separator. Hashing $H(\ek)$ into $K$ binds the key to the recipient's public
-key. The random $16$-byte \emph{salt} was added as a countermeasure against
-multi-ciphertext attacks. Version 5.0 switched to
-the current salted transform~\cite{ghs25} after Saarinen pointed out an
-IND-CCA2 issue with the previous rejection mechanism~\cite{saa25}.
-
-\begin{figure}[h]
-\centering
-\begin{pchstack}[center]
-\procedure{$\Alg{HQC.KEM.KeyGen}()$}{%
-\mathsf{seed} \sample \{0,1\}^{256} \\
-(\mathsf{seed}_{\mathsf{PKE}}, \sigma) \gets \mathsf{XOF}(\mathsf{seed}) \\
-(\ek, \dk_{\mathsf{PKE}}) \gets \\
-\quad \Alg{PKE.KeyGen}(\mathsf{seed}_{\mathsf{PKE}}) \\
-\pcreturn (\ek, \dk = \mathsf{seed})}
-\pchspace
-\procedure{$\Alg{HQC.KEM.Encaps}(\ek)$}{%
-\vv{m} \sample \{0,1\}^k \\
-\mathsf{salt} \sample \{0,1\}^{128} \\
-(K, \theta) \gets G(H(\ek) \| \vv{m} \| \mathsf{salt}) \\
-c_{\mathsf{PKE}} \gets \Alg{PKE.Encrypt}(\ek, \vv{m}; \theta) \\
-\pcreturn (K, c = (c_{\mathsf{PKE}}, \mathsf{salt}))}
-\pchspace
-\procedure{$\Alg{HQC.KEM.Decaps}(\dk, c)$}{%
-(\mathsf{seed}_{\mathsf{PKE}}, \sigma) \gets \mathsf{XOF}(\dk) \\
-(\ek, \dk_{\mathsf{PKE}}) \gets \Alg{PKE.KeyGen}(\mathsf{seed}_{\mathsf{PKE}}) \\
-(c_{\mathsf{PKE}}, \mathsf{salt}) \gets c \\
-\vv{m}' \gets \Alg{PKE.Decrypt}(\dk_{\mathsf{PKE}}, c_{\mathsf{PKE}}) \\
-(K', \theta') \gets G(H(\ek) \| \vv{m}' \| \mathsf{salt}) \\
-c' \gets (\Alg{PKE.Encrypt}(\ek, \vv{m}'; \theta'), \mathsf{salt}) \\
-\pcif c' = c: \pcreturn K' \\
-\pcreturn \bar{K} = J(H(\ek) \| \sigma \| c)}
-\end{pchstack}
-\caption{HQC-KEM (simplified from~\cite{hqc26}). $\Alg{PKE}$ is HQC-PKE, run
-deterministically from the given seed or coins.}
-\label{fig:hqc-kem}
-\end{figure}
-
-\begin{theorem}[IND-CCA2 security of HQC-KEM~\cite{hqc26}]\label{thm:hqc-cca}
-Model $G$, $H$, $J$ as random oracles, and assume HQC-PKE is $\delta$-correct.
-For every IND-CCA2 adversary $\mathcal{A}$ making at most $q_{\mathrm{RO}}$
-random-oracle queries and $q_D$ decapsulation queries, there are $\mathcal{B}_1,
-\mathcal{B}_2$ as in Theorem~\ref{thm:hqc-cpa} with
-\[
-  \mathrm{Adv}^{\mathsf{IND\text{-}CCA2}}(\mathcal{A}) \leq
-  \frac{1}{2^{k}\,2^{128}} + \frac{3q_{\mathrm{RO}}}{2^{k}}
-  + (q_{\mathrm{RO}} + q_D)\,\delta
-  + 2\big(\mathrm{Adv}^{\mathsf{2\text{-}DQCSD\text{-}P}}(\mathcal{B}_1) +
-  \mathrm{Adv}^{\mathsf{3\text{-}DQCSD\text{-}PT}}(\mathcal{B}_2)\big).
-\]
-\end{theorem}
-
-The terms are, in order: guessing $\vv{m}$ and the salt, querying $G$ on the
-right $\vv{m}$, provoking a decryption failure, and breaking IND-CPA. With
-$k \geq 128$, $\delta < 2^{-128}$ and a realistic number of queries, all terms
-are negligible except possibly the last. A further loss, by a factor close to
-$1$, accounts for the non-uniform sampler of $\vv{r}_1, \vv{r}_2,
-\vv{e}$~\cite{sen21,hqc26}.
-
-%=======================================================================
-\subsection{Attacks and Parameters}\label{sec:hqc-attacks}
-%=======================================================================
-
-\paragraph{Information set decoding.} The best known attacks on SD, and on the
-QCSD variants, are the information set decoding (ISD) algorithms of
-Section~\ref{sec:isd}. To choose parameters we need their cost. The simplest
-case is Prange's algorithm~\cite{pra62}, i.e.\ Algorithm~\ref{alg:isd} with
-$p = 0$: an iteration with information set $I$ succeeds exactly when the error
-vanishes on $I$, i.e.\ when $\Supp(\vv{e}) \subseteq I^C$. In the following
-lemma, $n$ is the length of a generic $[n,k]$-code and the error has weight $t$.
-
-\begin{lemma}\label{lem:prange}
-Treat $I$ as a uniformly random $k$-subset (for a random code, a constant
-fraction of all $k$-subsets are information sets). One iteration of Prange's
-algorithm costs a Gaussian elimination and succeeds with probability
-$\binom{n-k}{t}/\binom{n}{t}$. For a code of rate $R = k/n$,
-\[
-  \Big(\frac{1}{1 - R}\Big)^t \leq \binom{n}{t}\Big/\binom{n-k}{t}
-  \leq \Big(\frac{1}{1 - k/(n-t)}\Big)^t,
-\]
-so for $t = o(n)$ the expected cost is $2^{-t\log_2(1 - R)(1 + o(1))}$.
-\end{lemma}
-
-\begin{proof}
-The complement $I^C$ is a uniformly random $(n-k)$-subset. It contains the
-fixed $t$-set $\Supp(\vv{e})$ with probability
-$\binom{n-t}{n-k-t}/\binom{n}{n-k} = \binom{n-k}{t}/\binom{n}{t}$. The ratio equals $\prod_{i=0}^{t-1}
-\frac{n-i}{n-k-i}$, and each factor lies between $\frac{n}{n-k}$ and
-$\frac{n-t}{n-k-t}$.
-\end{proof}
-
-Later algorithms (Stern~\cite{ste88}, Dumer, MMT, BJMM, May--Ozerov), which
-correspond to $p > 0$ in Algorithm~\ref{alg:isd} and further refinements, reduce
-the cost exponentially when $t$ is linear in $n$. In HQC, however, $t = O(\sqrt{n})$,
-and Canto Torres and Sendrier~\cite{cs16} showed that in this regime all of them
-have complexity $2^{-t\log_2(1-R)(1 + o(1))}$, so they only improve the $o(1)$
-term. For HQC this gives two attacks:
-\begin{itemize}
-  \item \emph{key recovery}: find $(\vv{x}, \vv{y})$ of weight $t = 2w$ in a
-    $[2n, n]$ QC code ($R = 1/2$), which costs about $2^{2w}$;
-  \item \emph{message recovery}: find $(\vv{r}_1, \vv{e}, \vv{r}_2)$ of weight
-    $t = 3w_r$ in a $[3n, n]$ QC code ($R = 1/3$), which costs about
-    $(3/2)^{3w_r}$.
-\end{itemize}
-The quasi-cyclic structure helps the attacker only a little. All $n$ cyclic
-shifts $X^i\vv{s} = X^i\vv{x} + \vv{h}X^i\vv{y}$ are instances with a related
-solution, and Sendrier's \emph{Decoding One Out of Many} (DOOM)~\cite{sen11}
-solves one of $N$ instances about $\sqrt{N}$ times faster than a single one.
-This gives a gain of about $\sqrt{n}$. Table~\ref{tab:hqc-security} shows the
-resulting first-order estimates. Ignoring polynomial factors, they match the
-targeted security levels.
-
-\begin{table}[h]
-\centering
-\begin{tabular}{lccccc}
-  \toprule
-  & $\log_2$ key recovery & $\log_2$ message recovery & DOOM gain
-  & estimate & target \\
-  & $2w$ & $3w_r\log_2(3/2)$ & $\log_2\sqrt{n}$ & & \\
-  \midrule
-  HQC-1 & $134$ & $133.4$ & $7.1$ & $\approx 126$ & $128$ \\
-  HQC-3 & $202$ & $200.1$ & $7.6$ & $\approx 192$ & $192$ \\
-  HQC-5 & $264$ & $263.2$ & $7.9$ & $\approx 255$ & $256$ \\
-  \bottomrule
-\end{tabular}
-\caption{First-order ISD cost estimates (in bits) for the HQC parameters.}
-\label{tab:hqc-security}
-\end{table}
-
-\paragraph{Other attacks.}
-\begin{itemize}
-  \item \emph{Quantum attacks.} As noted in Section~\ref{sec:isd}, Grover's
-    algorithm can speed up the search for a good information set
-    quadratically~\cite{ber10}, which roughly halves the exponents. No
-    better quantum attack is known; NIST's security categories account for
-    this.
-  \item \emph{Structural attacks.} If $X^n - 1$ had small factors, an attacker
-    could reduce the problem to a smaller ring. Choosing $n$ to be a primitive
-    prime leaves only the parity map (Proposition~\ref{prop:primitive}), which
-    the -P variants of the problems take into account.
-  \item \emph{Implementation attacks.} Running times and power consumption can
-    leak secrets. A timing attack on the rejection sampling of fixed-weight
-    vectors recovered HQC keys~\cite{ghj+22}. HQC therefore uses a
-    constant-time sampler~\cite{sen21}, and the decoders and arithmetic must
-    also run in constant time.
-\end{itemize}
-
-\paragraph{Parameters and performance.} Tables~\ref{tab:hqc-params}
-and~\ref{tab:hqc-sizes} collect the parameters of HQC version 5.1~\cite{hqc26}.
-The encapsulation key consists of the seed of $\vv{h}$ and $\vv{s}$, so
-$|\ek| = 32 + \lceil n/8 \rceil$ bytes. The ciphertext consists of $\vv{u}$,
-$\vv{v}$ and the salt, so $|c| = \lceil n/8 \rceil + \lceil (n - \ell)/8 \rceil + 16$
-bytes. For comparison, ML-KEM-512, -768 and -1024 have encapsulation keys of
-$800$, $1\,184$ and $1\,568$ bytes and ciphertexts of $768$, $1\,088$ and
-$1\,568$ bytes~\cite{fips203}.
+\paragraph{The public code.} The error $\vv{e}'$ is very dense: each of its
+coordinates is $1$ with probability about $0.35$~\cite{hqc26}. HQC therefore
+uses a concatenated code~\cite{for66,agz20}. The outer code is a shortened
+Reed--Solomon code~\cite{rs60} over $\F_{256}$ ($[46, 16, 31]$ for HQC-1), which
+is MDS and corrects $t_1 = 15$ wrong bytes. Each byte is encoded with the inner
+code, $\RM(1,7)$ (Section~\ref{sec:codes}) repeated $3$ or $5$ times, a
+$[384, 8, 192]$- or $[640, 8, 320]$-code. Its $256$ codewords can be searched
+exhaustively with a fast Hadamard transform, which gives maximum-likelihood
+decoding. The concatenated code has dimension $k = 16 \cdot 8 = 128$, length
+$46 \cdot 384 = 17\,664$ and minimum distance at least $31 \cdot 192$. In the
+worst case it corrects only about $1\,500$ errors, while $\vv{e}'$ typically
+has weight about $6\,100$. Decoding still almost always succeeds, because the
+inner code has rate $8/384 \approx 0.02$, well below the capacity
+$\approx 0.07$ of a binary symmetric channel with crossover probability $0.35$.
+Finally, $n$ is the smallest prime with the property above that exceeds the
+length of $\C$ ($17\,669$ for HQC-1), and the extra $\ell = n - 17\,664$
+coordinates of $\vv{v}$ are dropped. A careful model of the error
+distribution~\cite{bdm+26,hqc26} gives the DFRs in Table~\ref{tab:hqc-params}.
 
 \begin{table}[h]
 \centering
 \begin{tabular}{lcccccccc}
   \toprule
-  Instance & Security & $n_1$ & $n_2$ (bits) & $n$ & $k$ & $w$
-  & $w_r = w_e$ & DFR \\
+  Instance & Security & $n$ & $k$ & $w$ & $w_r = w_e$ & $|\ek|$ (B) & $|c|$ (B)
+  & DFR \\
   \midrule
-  HQC-1 & 128 & 46 & 384 & 17\,669 & 128 & 67 & 76 & $< 2^{-127}$ \\
-  HQC-3 & 192 & 56 & 640 & 35\,851 & 192 & 101 & 114 & $< 2^{-192}$ \\
-  HQC-5 & 256 & 90 & 640 & 57\,637 & 256 & 132 & 150 & $< 2^{-256}$ \\
+  HQC-1 & 128 & 17\,669 & 128 & 67 & 76 & 2\,241 & 4\,433 & $< 2^{-127}$ \\
+  HQC-3 & 192 & 35\,851 & 192 & 101 & 114 & 4\,514 & 8\,978 & $< 2^{-192}$ \\
+  HQC-5 & 256 & 57\,637 & 256 & 132 & 150 & 7\,237 & 14\,421 & $< 2^{-256}$ \\
   \bottomrule
 \end{tabular}
-\caption{HQC parameter sets (version 5.1). The DFR is computed under Model 2.}
+\caption{HQC parameter sets with key and ciphertext sizes in bytes,
+version~5.1~\cite{hqc26}.}
 \label{tab:hqc-params}
 \end{table}
 
-\begin{table}[h]
-\centering
-\begin{tabular}{lccccccc}
-  \toprule
-  & \multicolumn{4}{c}{size (bytes)} & \multicolumn{3}{c}{kilocycles (AVX2)} \\
-  \cmidrule(lr){2-5}\cmidrule(lr){6-8}
-  Instance & $\ek$ & $\dk$ & $c$ & $K$ & KeyGen & Encaps & Decaps \\
-  \midrule
-  HQC-1 & 2\,241 & 32 & 4\,433 & 32 & 75 & 152 & 375 \\
-  HQC-3 & 4\,514 & 32 & 8\,978 & 32 & 175 & 349 & 812 \\
-  HQC-5 & 7\,237 & 32 & 14\,421 & 32 & 355 & 712 & 1\,624 \\
-  \bottomrule
-\end{tabular}
-\caption{Key and ciphertext sizes and performance of the optimised
-implementation of HQC~\cite{hqc26}. The decapsulation key is stored as a seed.}
-\label{tab:hqc-sizes}
-\end{table}
-
-\paragraph{Advantages and limitations.} HQC has no hidden code structure to
-attack. Its security reduces to well-studied decoding problems, its decryption
-failure rate is analysed precisely, it uses classical and efficient decoders,
-and its keys are small for a code-based scheme. On the other hand, its keys and
-ciphertexts are about three to nine times larger than those of ML-KEM, and it
-is slower. Its encryption rate is low, since $17\,664$ bits carry a
-$128$-bit message. Unlike Ring-LWE, the structured (quasi-cyclic) decoding
-problems also lack a reduction from search to decision.
-
-%=======================================================================
-\subsection{Summary and Exercises}\label{sec:hqc-summary}
-%=======================================================================
-
-\begin{itemize}
-  \item HQC is a noisy ElGamal scheme in $R_n = \F_2[X]/(X^n - 1)$:
-    $\ek = (\vv{h}, \vv{x} + \vv{h}\vv{y})$, ciphertext
-    $(\vv{r}_1 + \vv{h}\vv{r}_2,\ \vv{m}G + \vv{s}\vv{r}_2 + \vv{e})$, and
-    decryption decodes $\vv{m}G + \vv{x}\vv{r}_2 - \vv{r}_1\vv{y} + \vv{e}$.
-  \item The public key and the ciphertext are syndromes for random systematic
-    QC codes of index $2$ and $3$, so IND-CPA security reduces to
-    2-DQCSD-P and 3-DQCSD-PT (Theorem~\ref{thm:hqc-cpa}).
-  \item $n$ is a primitive prime, so that $X^n - 1 = (X+1)\Phi(X)$ and the only
-    algebraic leak is the parity, which the problems account for.
-  \item The public code is a shortened Reed--Solomon code over $\F_{256}$,
-    concatenated with a duplicated $\RM(1,7)$ code. It is decoded by the
-    Hadamard transform (maximum likelihood) and a syndrome/key-equation decoder.
-  \item Correctness is probabilistic: each error bit is $1$ with probability
-    $p^* \approx 0.35$, and the DFR ($< 2^{-\lambda}$) is computed with
-    Model 1 or the refined Model 2.
-  \item The salted FO transform with implicit rejection gives IND-CCA2 security
-    in the random-oracle model (Theorem~\ref{thm:hqc-cca}).
-  \item Parameters are chosen so that ISD costs about
-    $\min(2^{2w}, (3/2)^{3w_r})/\sqrt{n}$ operations, which is about $2^\lambda$.
-\end{itemize}
-
-\paragraph{Exercises.}
-\begin{enumerate}
-  \item Show that $\vv{u} = \vv{r}_1 + \vv{h}\vv{r}_2$ always has parity
-    $w_r(1 + \vv{h}(1)) \bmod 2$, so $\vv{u}$ is not uniform in $\F_2^n$. Why
-    does this not contradict Theorem~\ref{thm:hqc-cpa}?
-  \item Show that $2$ is not primitive modulo $17$ and factor $X^{17} - 1$ over
-    $\F_2$ using cyclotomic cosets. \emph{(Answer: two irreducible factors of
-    degree $8$, besides $X + 1$.)}
-  \item Compute $\tilde{p}$ for $n = 13$, $w = 2$, $w_r = 1$ with
-    Proposition~\ref{prop:ptilde}, and explain the result directly.
-    \emph{(Answer: $2/13$.)}
-  \item In the code of Example~\ref{ex:rs7}, decode $r = (4, 3, 0, 5, 6, 0)$.
-    \emph{(Answer: $(S_1, \dots, S_4) = (4, 6, 2, 3)$ and $e = 5X^5$.)}
-  \item Decode the received word $\vv{y} = 10110011$ of $\RM(1,3)$ with
-    Proposition~\ref{prop:hadamard}. \emph{(Answer: the peak is
-    $\widehat{F}(0,1,0) = 6$, so $\vv{y}$ decodes to
-    $\vv{c}_{(0,1,0),0} = 00110011$, at distance $1$.)}
-  \item Show that HQC-PKE is malleable: from an encryption of $\vv{m}$, build
-    an encryption of $\vv{m} + \vv{m}'$ without the secret key. Which step of
-    the FO transform detects this?
-  \item Compute the guaranteed correction radius of the two-stage decoder
-    of the HQC-3 code (Section~\ref{sec:hqc-code}) and compare it with the
-    expected weight $13\,030$ of the error. \emph{(Answer: $17 \cdot 160 - 1
-    = 2\,719$.)}
-\end{enumerate}
+\paragraph{In practice.} With $w = 67$ and $w_r = 76$, the ISD estimates above
+give $2^{134}$ and $2^{133}$ for HQC-1, or about $2^{126}$ after the
+$\sqrt{n}$ speed-up. This is close to the targeted $2^{128}$, since these
+first-order estimates ignore polynomial factors. Keys are compressed by generating $\vv{h}$, and the secret
+vectors, from $32$-byte seeds. Implementations must run in constant time; for
+example, an early timing leak in the sampling of fixed-weight vectors allowed
+key recovery~\cite{ghj+22}. Compared with ML-KEM-512, whose encapsulation key
+and ciphertext have $800$ and $768$ bytes~\cite{fips203}, HQC is larger and
+slower. In exchange, it has no hidden code structure to attack, and its security
+reduces to well-studied decoding problems.
