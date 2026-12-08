@@ -96,15 +96,11 @@ The protocol reduces the cheating probability to 1/2 by increasing the challenge
 
 
 \subsection{A New Approach: SDitH}
-At the time of writing, no Stern-type scheme has acheived a cheating probability (soundness error) lower than 1/2. More recently, however, there emerged zero-knowledge protocols for the SD problem based on the Multi-Party Computation in the Head (MPCitH) paradigm, that instead acheived an arbitrary soundness error of $1/N$ at the cost of more computations. One such scheme is Syndrome Decoding in the Head (SDitH) proposed in 2022 \cite{feneuil_syndrome_2022}. A Fiat-Shamir-based digital signature scheme from SDitH was submitted to the NIST call for additional digital signature schemes. An improved version remains in the third round.
+At the time of writing, no Stern-type scheme has acheived a cheating probability (soundness error) lower than 1/2. More recently, however, there has emerged zero-knowledge protocols for the SD problem based on the Multi-Party Computation in the Head (MPCitH) paradigm, that instead acheives an arbitrary soundness error of $1/N$ at the cost of more computations. One such scheme is Syndrome Decoding in the Head (SDitH) proposed in 2022 \cite{feneuil_syndrome_2022}. A Fiat-Shamir-based digital signature scheme from SDitH was submitted to the NIST call for additional digital signature schemes. An improved version remains in the third round. We describe the original version that uses MPCitH techniques for simplicity; the NIST submission moved to VOLEitH to reduce the signature size.
 
-% Explain core idea: proving y = Hx with an efficient way to prove wt(x) \leq w by polynomial evaluation.
+The goal in SDitH is to prove knowledge of a codeword $\vv x$ such that $\vv y = \vv x \Hpub^\top$. While the equation $\vv y = \vv x \Hpub^\top$ comes for free, the part that is hard to prove is $\wt(\vv x) \leq w$. Thus, the main contribution of SDitH is an efficient way to prove this weight constraint. SDitH achieves this by proving an equality $x_i v_i = 0 \; \forall i$, \textit{i.e.} that all coordinates of the product are zero. The vector $\vv v$ consists of evaluations of a polynomial $Q$ of degree $w$. Since $\vv v$ has at most $w$ zero coordinates by construction, proof of this relation implies that $\vv x$ has at most $w$ non-zero coordinates, meaning that $\wt(\vv x) \leq w$. For greater flexibility, the authors split the constraint on $\vv x$ into a constraint over each of $d$ chunks of $\vv x$ and construct the scheme to support this. For ease of exposition, we only discuss $d = 1$, \textit{i.e.} where there is one constraint on all of $\vv x$.
 
-% Explain that they do it in a special setting where x is split into d chunks with weight constraints imposed on each, we only give d = 1 here for simplicity.
-
-% Explain steps of the protocol
-
-\begin{figure}[h]
+\begin{figure}[h!]
 \centering
 \footnotesize
 \begin{minipage}{\linewidth}
@@ -113,7 +109,7 @@ At the time of writing, no Stern-type scheme has acheived a cheating probability
 distinct $\gamma_1,\dots,\gamma_n \in \Fpoly$; $F(X) = \prod_{\ell=1}^{n}(X-\gamma_\ell)$;
 Lagrange basis $L_\ell(X) = \prod_{\ell' \neq \ell} \frac{X-\gamma_{\ell'}}{\gamma_\ell-\gamma_{\ell'}}$;
 a commitment scheme $\Com$ and a hash function $\Hash$\\
-\textbf{Public key:} $\vv{H} = (\vv{H}' \mid \vv{I}_{n-k}) \in \Fsd^{(n-k)\times n}$ and $\vv{y} = \vv{H}\vv{x} \in \Fsd^{\,n-k}$\\
+\textbf{Public key:} $\Hpub = (\mathsf{H}' \mid \mathsf{I}_{n-k}) \in \Fsd^{(n-k)\times n}$ and $\vv{y} = \vv{x}{\Hpub}^{\top} \in \Fsd^{\,n-k}$\\
 \textbf{Private key:} $\vv{x} = (\vv{x}_A \mid \vv{x}_B) \in \Fsd^{\,n}$ with $\wt(\vv{x}) \le w$
 \end{minipage}
 
@@ -130,13 +126,12 @@ P(X) \gets S(X)\,Q(X) / F(X) \< \< \\
 \text{sample } N\text{-sharings } \sh{\vv{x}_A}, \sh{Q}, \sh{P} \< \< \\
 a_j, b_j \sample \Fpts,\ c_j \gets a_j b_j,\ \ j \in [t] \< \< \\
 \text{sample } N\text{-sharings } \sh{a_j}, \sh{b_j}, \sh{c_j} \< \< \\
-\mathsf{state}_i \gets \big(\sh{\vv{x}_A}_i, \sh{Q}_i, \sh{P}_i, \< \< \\
-\phantom{\mathsf{state}_i \gets \big(}(\sh{a_j}_i, \sh{b_j}_i, \sh{c_j}_i)_{j}\big) \< \< \\
+\mathsf{state}_i \gets \big(\sh{\vv{x}_A}_i, \sh{Q}_i, \sh{P}_i, (\sh{a_j}_i, \sh{b_j}_i, \sh{c_j}_i)_{j}\big) \< \< \\
 \mathsf{com}_i \gets \Com(\mathsf{state}_i; \rho_i),\ \ i \in [N] \< \< \\
 h \gets \Hash(\mathsf{com}_1, \dots, \mathsf{com}_N) \< \sendmessageright*[1.2cm]{h} \< \\
 \< \sendmessageleft*[1.2cm]{(r_j, \varepsilon_j)_{j}} \< r_j, \varepsilon_j \sample \Fpts,\ j \in [t] \\
 \pccomment{Simulate the MPC protocol} \< \< \\
-\sh{\vv{x}_B} \gets \vv{y} - \vv{H}'\sh{\vv{x}_A} \< \< \\
+\sh{\vv{x}_B} \gets \vv{y} - \sh{\vv{x}_A}\mathsf{H}'^\top \< \< \\
 \sh{\vv{x}} \gets (\sh{\vv{x}_A} \mid \sh{\vv{x}_B}) \< \< \\
 \pcfor j \in [t] \pcdo \< \< \\
 \pcind \sh{S(r_j)} \gets \textstyle\sum_{\ell} \sh{x_\ell}\, L_\ell(r_j) \< \< \\
@@ -145,12 +140,11 @@ h \gets \Hash(\mathsf{com}_1, \dots, \mathsf{com}_N) \< \sendmessageright*[1.2cm
 \pcind \sh{\alpha_j} \gets \varepsilon_j \sh{Q(r_j)} + \sh{a_j} \< \< \\
 \pcind \sh{\beta_j} \gets \sh{S(r_j)} + \sh{b_j} \< \< \\
 \pcind \text{open } \sh{\alpha_j}, \sh{\beta_j} \text{ to get } \alpha_j, \beta_j \< \< \\
-\pcind \sh{v_j} \gets \varepsilon_j F(r_j) \sh{P(r_j)} - \sh{c_j} \< \< \\
-\pcind \phantom{\sh{v_j} \gets{}} + \alpha_j \sh{b_j} + \beta_j \sh{a_j} - \alpha_j\beta_j \< \< \\
+\pcind \sh{v_j} \gets \varepsilon_j F(r_j) \sh{P(r_j)} - \sh{c_j} 
++ \alpha_j \sh{b_j} + \beta_j \sh{a_j} - \alpha_j\beta_j \< \< \\
 h' \gets \Hash\big((\sh{\alpha_j}, \sh{\beta_j}, \sh{v_j})_{j\in[t]}\big) \< \sendmessageright*[1.2cm]{h'} \< \\
 \< \sendmessageleft*[1.2cm]{i^*} \< i^* \sample [N] \\
-\mathsf{rsp} \gets \big((\mathsf{state}_i, \rho_i)_{i \neq i^*}, \mathsf{com}_{i^*}, \< \< \\
-\phantom{\mathsf{rsp} \gets \big(}(\sh{\alpha_j}_{i^*}, \sh{\beta_j}_{i^*})_{j}\big) \< \sendmessageright*[1.2cm]{\mathsf{rsp}} \< \\
+\mathsf{rsp} \gets \big((\mathsf{state}_i, \rho_i)_{i \neq i^*}, \mathsf{com}_{i^*}, (\sh{\alpha_j}_{i^*}, \sh{\beta_j}_{i^*})_{j}\big) \< \sendmessageright*[1.2cm]{\mathsf{rsp}} \< \\
 \< \< \pcfor i \neq i^*: \mathsf{com}_i \gets \Com(\mathsf{state}_i; \rho_i) \\
 \< \< \text{check } h = \Hash(\mathsf{com}_1, \dots, \mathsf{com}_N) \\
 \< \< \text{rerun parties } i \neq i^* \text{ to get} \\
@@ -161,3 +155,15 @@ h' \gets \Hash\big((\sh{\alpha_j}, \sh{\beta_j}, \sh{v_j})_{j\in[t]}\big) \< \se
 \caption{The SD-in-the-Head zero-knowledge protocol (standard case $d=1$)}
 \label{alg:sdith}
 \end{figure}
+
+The scheme is found in Figure~\ref{alg:sdith}. In practice, proving $x_i v_i = 0$ is acheived by interpolating $\vv{x}$ into a polynomial $S$ with $S(\gamma_\ell) = x_\ell$ using the Lagrange basis. The polynomial $Q$ of degree $w$ is monic and is chosen so that it vanishes on the support of $\vv{x}$. Then $S \cdot Q$ vanishes on every $\gamma_\ell$, so it is divisible by $F = \prod_{\ell}(X - \gamma_\ell)$. If $Q \cdot S = P \cdot F$ holds for a monic $Q$ of degree $w$, then
+$x_\ell \neq 0$ only at roots of $Q$, hence $\wt(\vv{x}) \le w$. Thus, the prover provides the quotient $P = SQ/F$ as part of the witness, to show that $Q \cdot S = P \cdot F$. This needs only be checked at a few random points $r_j$. It is assumed that $\Hpub$ is in standard form $\Hpub = (\mathsf{H}' \mid \mathsf{I}_{n-k})$, so that
+$\vv{y} = \vv{x}_A \mathsf{H}'^\top + \vv{x}_B$. Then $\vv{x}_B$ is determined by $\vv{x}_A$ and $\vv{y}$, and only $\vv{x}_A$ needs to be sent.
+
+Once the polynomials have been built, the prover splits $\vv{x}_A$, $Q$ and $P$ into $N$ additive shares, one per party of a simulated MPC protocol, together with $t$ random multiplication triples $(\sh{a_j}, \sh{b_j}, \sh{c_j})$ with $c_j = a_j b_j$. The prover commits to each party's state and sends a hash $h$ of the commitments. The verifier replies with random evaluation points $r_j$ and random coefficients $\varepsilon_j$. The parties recompute their shares of $\vv{x}$ and locally evaluate $\sh{S(r_j)}$, $\sh{Q(r_j)}$ and $\sh{P(r_j)}$, which is allowed by linearity of the evaluation. Each multiplication triple is sacrificed to check $S(r_j) \cdot Q(r_j) = F(r_j) \cdot P(r_j)$. The parties
+open and use $\alpha_j$ and $\beta_j$ and compute shares of a value $v_j$, which is $0$ if the relation holds. The prover sends a hash $h'$ of all shares to the verifier. The verifier then picks a party $i^* \sample [N]$ that will not be revealed, and the prover opens the states and commitment randomness of all other parties, together with $\mathsf{com}_{i^*}$ and the shares $\sh{\alpha_j}_{i^*}$, $\sh{\beta_j}_{i^*}$ of party $i^*$. This allows the verifier to recompute the
+commitments and check $h$, rerun the $N-1$ opened parties, set $\sh{v_j}_{i^*} = -\textstyle\sum_{i \neq i^*} \sh{v_j}_i$ so that $v_j$ is forced to $0$, and check $h'$. If both hashes match, then with high probability
+the committed MPC run was accepting, and thus $Q \cdot S = P \cdot F$. 
+% A cheating prover succeeds only by corrupting the one party that ends up hidden (probability $1/N$) or through a false positive of the polynomial check (probability $p$), giving a soundness error of $\frac{1}{N} + p - \frac{p}{N}$.
+
+Using Fiat-Shamir, this protocol is transformed into a digital signature scheme, which boasts small key sizes and small key signatures. In particular, it is one of the best code-based schemes in the metric ``signature size + public key size'' \cite{sdith}.
