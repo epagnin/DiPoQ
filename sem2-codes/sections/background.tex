@@ -66,6 +66,7 @@ $\frac14 \log_3 5 \approx 0.366$.
 \end{example}
 
 % Could be removed
+\begin{comment}
 \begin{definition}[Channels]
 A \emph{communication channel} consists of a finite alphabet
 $A = \{a_1, \dots, a_q\}$ and \emph{forward channel probabilities}
@@ -107,6 +108,7 @@ $P(\vv{x} \mid \vv{c}_{\vv{x}}) = \max_{\vv{c} \in C} P(\vv{x} \mid \vv{c})$.
 If several codewords attain the maximum, \emph{complete} decoding picks one of
 them arbitrarily, while \emph{incomplete} decoding requests retransmission.
 \end{definition}
+\end{comment}
 
 %=======================================================================
 \subsection{Hamming Distance and Error Correction}
@@ -136,10 +138,12 @@ A^n$,
 \begin{definition}[Nearest neighbour decoding]
 The \emph{nearest neighbour} (or \emph{minimum distance}) decoding rule decodes
 a received word $\vv{x}$ to a codeword $\vv{c}_{\vv{x}}$ with
-$d(\vv{x}, \vv{c}_{\vv{x}}) = \min_{\vv{c} \in C} d(\vv{x}, \vv{c})$. As for
-MLD there is a complete and an incomplete version for handling ties.
+$d(\vv{x}, \vv{c}_{\vv{x}}) = \min_{\vv{c} \in C} d(\vv{x}, \vv{c})$. 
+% As for MLD there is a complete and an incomplete version for handling ties.
+If several codewords are nearest, \emph{complete} decoding picks one of them arbitrarily, while \emph{incomplete} decoding requests retransmission.
 \end{definition}
 
+\begin{comment}
 \begin{theorem}
 On a BSC with crossover probability $0 < p < 1/2$, maximum likelihood decoding
 and nearest neighbour decoding coincide.
@@ -150,6 +154,7 @@ If $d(\vv{x}, \vv{c}) = k$ then $P(\vv{x} \mid \vv{c}) = p^k(1-p)^{n-k} =: a_k$,
 and $a_k / a_{k+1} = (1-p)/p > 1$. Hence $P(\vv{x} \mid \vv{c})$ is strictly
 decreasing in $d(\vv{x}, \vv{c})$, so maximising one is minimising the other.
 \end{proof}
+\end{comment}
 
 \begin{definition}[Minimum distance]
 The \emph{minimum distance} of a code $C$ with $|C| \geq 2$ is
@@ -187,6 +192,7 @@ exactly $\lfloor (d-1)/2 \rfloor$-error-correcting.
 \end{theorem}
 
 % Remove?
+\begin{comment}
 \begin{proof}
 (i) is a restatement of the definition. For (ii), suppose $d(C) \geq 2v+1$, let
 $\vv{c}$ be sent and $\vv{x}$ received with $d(\vv{c},\vv{x}) \leq v$. For any
@@ -199,6 +205,7 @@ in $v$ of the $d$ positions where $\vv{c}_1, \vv{c}_2$ differ and with
 $\vv{c}_1$ elsewhere. Then $d(\vv{x},\vv{c}_1) = v$ but $d(\vv{x}, \vv{c}_2) =
 d - v \leq v$, so $\vv{x}$ is not decoded to $\vv{c}_1$.
 \end{proof}
+\end{comment}
 
 \begin{example}
 $C_2$ from Example~\ref{ex:C1C2} is exactly $2$-error-detecting and exactly
@@ -726,6 +733,7 @@ $H$. The following are equivalent:
 (iv) $C^\perp$ is MDS.
 \end{theorem}
 
+\begin{comment}
 \begin{proof}
 (i)$\iff$(ii) is Theorem~\ref{thm:dist-H} with $d - 1 = n - k$, and
 (iii)$\iff$(iv) is the same statement for $C^\perp$, which has parity-check
@@ -736,6 +744,7 @@ invertible matrix $H'$ by (ii), and $\vv{\lambda}H' = \vv{0}$ forces
 $\vv{\lambda} = \vv{0}$, a contradiction. So $d(C^\perp) \geq k + 1$, with
 equality by the Singleton bound.
 \end{proof}
+\end{comment}
 
 The \emph{trivial} MDS codes are $\F_q^n$ ($[n,n,1]$), the repetition code
 ($[n,1,n]$) and its dual ($[n,n-1,2]$), together with codes equivalent to them;

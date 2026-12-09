@@ -14,7 +14,7 @@ finalist of the NIST standardisation process.
 an efficient decoder $\C.\mathsf{Decode}$ that corrects $t$ errors, and write
 $\mathcal{S}^n_t$ for the set of vectors in $\F_2^n$ of weight $t$. The scheme is
 given in Figure~\ref{fig:mceliece}. The receiver hides the generator matrix $G$
-of $\C$ by mixing its rows with a random invertible matrix $S$ and permuting its
+of $\C$ by mixing its rows with a random invertible matrix $U$ and permuting its
 columns with a random permutation matrix $P$.
 
 \begin{figure}[h]
@@ -22,9 +22,9 @@ columns with a random permutation matrix $P$.
 \begin{pchstack}[center]
 \procedure{$\Alg{KeyGen}()$}{%
 \text{choose } \C \text{ with generator matrix } G \\
-S \sample \mathrm{GL}_k(\F_2),\ P \sample \text{perm.\ matrices} \\
-\Gpub \gets SGP \\
-\pcreturn \ek = \Gpub,\ \dk = (S, \C, P)}
+U \sample \mathrm{GL}_k(\F_2),\ P \sample \text{perm.\ matrices} \\
+\Gpub \gets UGP \\
+\pcreturn \ek = \Gpub,\ \dk = (U, \C, P)}
 \pchspace
 \procedure{$\Alg{Encrypt}(\ek, \vv{m})$}{%
 \vv{e} \sample \mathcal{S}^n_t \\
@@ -33,16 +33,16 @@ S \sample \mathrm{GL}_k(\F_2),\ P \sample \text{perm.\ matrices} \\
 \procedure{$\Alg{Decrypt}(\dk, \vv{c})$}{%
 \vv{c}' \gets \vv{c}P^{-1} \\
 \vv{m}' \gets \C.\mathsf{Decode}(\vv{c}') \\
-\pcreturn \vv{m}'S^{-1}}
+\pcreturn \vv{m}'U^{-1}}
 \end{pchstack}
 \caption{The McEliece cryptosystem, with message $\vv{m} \in \F_2^k$.
 $\C.\mathsf{Decode}$ returns the message of the nearest codeword.}
 \label{fig:mceliece}
 \end{figure}
 
-Decryption works because $\vv{c}P^{-1} = (\vv{m}S)G + \vv{e}P^{-1}$ is a
+Decryption works because $\vv{c}P^{-1} = (\vv{m}U)G + \vv{e}P^{-1}$ is a
 codeword of $\C$ plus the error $\vv{e}P^{-1}$, which still has weight $t$. So
-the decoder returns $\vv{m}S$, and multiplying by $S^{-1}$ gives $\vv{m}$. In
+the decoder returns $\vv{m}U$, and multiplying by $U^{-1}$ gives $\vv{m}$. In
 contrast to HQC (Section~\ref{sec:hqc}), decryption \emph{never} fails.
 
 \begin{example}\label{ex:toy-mceliece}
@@ -64,15 +64,15 @@ $3, 5, 6, 7$ of its codeword. To encrypt $\vv{m} = 1011$ with
 $\vv{e} = 0000010$, compute $\vv{c} = \vv{m}\Gpub + \vv{e} = 0110011 + 0000010
 = 0110001$. To decrypt, undo the permutation: $\vv{c}P^{-1} = 1100100$. Its
 syndrome is $110$, so bit $6$ is flipped, which gives the codeword $1100110$.
-Positions $3, 5, 6, 7$ give $\vv{m}S = 0110$, and
-$\vv{m} = 0110 \cdot S^{-1} = 1011$.
+Positions $3, 5, 6, 7$ give $\vv{m}U = 0110$, and
+$\vv{m} = 0110 \cdot U^{-1} = 1011$.
 \end{example}
 
 \paragraph{The Niederreiter variant.} Niederreiter~\cite{nie86} proposed a dual
 version. The public key is a disguised parity-check matrix $\Hpub = SHP$ of
 $\C$. The message is encoded as an error vector $\vv{e} \in \mathcal{S}^n_t$,
 and the ciphertext is its syndrome $\vv{s} = \vv{e}\Hpub^T$. The receiver
-computes $\vv{s}(S^{-1})^T = (\vv{e}P^T)H^T$, the syndrome of
+computes $\vv{s}(U^{-1})^T = (\vv{e}P^T)H^T$, the syndrome of
 $\vv{e}P^T$ for $\C$, decodes it, and undoes the permutation. Both variants are
 equally secure~\cite{ldw94}. The Niederreiter ciphertext has only $n - k$ bits,
 and $\Hpub$ can be published in systematic form $(I_{n-k} \mid T)$, so only $T$
