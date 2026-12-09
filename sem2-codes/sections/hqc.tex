@@ -161,7 +161,7 @@ provided the DFR is below $2^{-\lambda}$ at security level $\lambda$.
 \paragraph{The public code.} The error $\vv{e}'$ is very dense: each of its
 coordinates is $1$ with probability about $0.35$~\cite{hqc26}. HQC therefore
 uses a concatenated code~\cite{for66,agz20}. The outer code is a shortened
-Reed--Solomon code~\cite{rs60} over $\F_{256}$ ($[46, 16, 31]$ for HQC-1), which
+Reed--Solomon code~\cite{rs60} (Section~\ref{sec:rs}) over $\F_{256}$ ($[46, 16, 31]$ for HQC-1), which
 is MDS and corrects $t_1 = 15$ wrong bytes. Each byte is encoded with the inner
 code, $\RM(1,7)$ (Section~\ref{sec:codes}) repeated $3$ or $5$ times, a
 $[384, 8, 192]$- or $[640, 8, 320]$-code. Its $256$ codewords can be searched
