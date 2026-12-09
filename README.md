@@ -29,7 +29,7 @@ Date | Who | Topic (the current order is only a suggestion) | Handout
 ---|---|---|---
 **19 Nov 14:45-16:45** | E + H + T | Lattice-based cryptography: ML-KEM / Kyber, ML-DSA / Dilithium, Falcon / FN-DSA | [Here](DiPoQC_Lattice.pdf)
 **TBD** | TBD | ~~Hash-based post-quantum cryptography: SLH-DSA / SPHINCS+, XMSS, LMS~~ | TBD
-**14 Dec 14:00-16:00** | A + E | Code-based cryptography: Classic McEliece, BIKE, HQC | TBD
+**14 Dec 14:00-16:00** | A + E | Code-based cryptography: Classic McEliece, BIKE, HQC | [Here](DiPoQC_Codes.pdf)
 **12 Jan 13:00-15:00** | L + S | Isogeny-based cryptography after SIDH/SIKE | TBD
 **March 2027** | L + H | Multivariate cryptography | TBD
 **not Jan** | A + T | Quantum algorithms for attacking cryptography | TBD
