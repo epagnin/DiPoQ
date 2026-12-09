@@ -1,5 +1,5 @@
 \section{Examples of Codes and Codes for Cryptography}\label{sec:codes}
-In this section, we give examples of some codes. We discuss Hamming and Golay codes that are perfect codes and easy to understand. We then discuss how new codes can be constructed from old ones, and give a practical example in terms of Reed-Muller codes. We discuss the cryptographically relevant classes of cyclic and quasi-cyclic (QC) codes, the BCH and Reed--Solomon codes built from them, and finally low- and medium-density parity check (L/MDPC) codes. This is only a selection of codes, we refer to \cite{weger_survey_2024} as a resource for more examples of cryptographically relevant codes.
+In this section, we give examples of some codes. We discuss Hamming and Golay codes that are perfect codes and easy to understand. We then discuss how new codes can be constructed from old ones, and give a practical example in terms of Reed-Muller codes. We discuss the cryptographically relevant classes of cyclic and quasi-cyclic (QC) codes, the Reed--Solomon codes built from them, and finally low- and medium-density parity check (L/MDPC) codes. This is only a selection of codes, we refer to \cite{weger_survey_2024} as a resource for more examples of cryptographically relevant codes.
 
 %=======================================================================
 \subsection{Perfect Codes: Hamming and Golay Codes}\label{sec:hamming}
@@ -438,15 +438,17 @@ Hamming code $\Ham(3,2)$ of Section~\ref{sec:hamming}: the binary Hamming
 codes are (equivalent to) cyclic codes.
 \end{example}
 
-\paragraph{Zeros of a cyclic code.} Assume $\gcd(n, q) = 1$ and let
-$\beta \in \F_{q^m}$ be a primitive $n$-th root of unity as in
-Theorem~\ref{thm:factor-xn}. Since $g \mid x^n - 1 = \prod_i (x - \beta^i)$,
-the generator polynomial is determined by its set of roots
-$Z = \{\beta^i : g(\beta^i) = 0\}$, called the \emph{zeros} of $C$, and $Z$ is
-closed under $\beta^i \mapsto \beta^{iq}$, i.e.\ it is a union of cyclotomic
-cosets. Conversely, every such $Z$ is the set of zeros of a cyclic code of
-length $n$. Because $x^n - 1$ has no repeated roots, $g \mid c$ if and only if
-$c(\gamma) = 0$ for all $\gamma \in Z$. In matrix form:
+\paragraph{Zeros of a cyclic code.} Suppose that $x^n - 1$ splits into
+distinct linear factors over some extension field $\F_{q^m}$, i.e.\
+$x^n - 1 = \prod_{i=0}^{n-1}(x - \beta^i)$ for some $\beta \in \F_{q^m}$ of
+multiplicative order $n$. This happens exactly when $\gcd(n, q) = 1$; for
+$n = q - 1$ we can take $m = 1$ and $\beta = \alpha$ a primitive element of
+$\F_q$, since every element of $\F_q^*$ is a root of $x^{q-1} - 1$
+(Theorem~\ref{thm:cyclic-group}). Since $g \mid x^n - 1$, the generator
+polynomial is determined by its set of roots $Z = \{\beta^i : g(\beta^i) =
+0\}$, called the \emph{zeros} of $C$, and because $x^n - 1$ has no repeated
+roots, $g \mid c$ if and only if $c(\gamma) = 0$ for all $\gamma \in Z$. In
+matrix form:
 
 \begin{lemma}\label{lem:zeros}
 Let $C$ be a cyclic code with zeros $Z = \{\gamma_1, \dots, \gamma_r\}$, and
@@ -458,17 +460,13 @@ let
     1 & \gamma_r & \gamma_r^2 & \cdots & \gamma_r^{n-1}
   \end{pmatrix} \in \F_{q^m}^{r \times n}.
 \]
-Then $C = \{\vv{c} \in \F_q^n : \vv{c} H_Z^T = \vv{0}\}$. In particular, if
-every $d-1$ columns of $H_Z$ are linearly independent over $\F_{q^m}$, then
-$d(C) \geq d$.
+Then $C = \{\vv{c} \in \F_q^n : \vv{c} H_Z^T = \vv{0}\}$.
 \end{lemma}
 
-The first claim is just $(\vv{c} H_Z^T)_i = c(\gamma_i)$. The second is the
-argument of Theorem~\ref{thm:dist-H}: a codeword of weight $w$ is a vanishing
-combination of $w$ columns of $H_Z$ with coefficients in $\F_q \subseteq
-\F_{q^m}$. Note that $H_Z$ has entries in the extension field, so it is not a
-parity-check matrix in the sense of Section~\ref{sec:preliminaries}; one is
-obtained by expanding each entry in a basis of $\F_{q^m}$ over $\F_q$.
+This is just $(\vv{c} H_Z^T)_i = c(\gamma_i)$. For $m = 1$, $H_Z$ is a
+parity-check matrix of $C$ (its $r = n - k$ rows are independent); for $m > 1$
+its entries lie in the extension field, and a parity-check matrix over $\F_q$
+is obtained by expanding each entry in a basis of $\F_{q^m}$ over $\F_q$.
 
 \subsubsection{Quasi-Cyclic Codes}
 Quasi-Cyclic (QC) codes are a generalisation of cyclic codes. To begin, denote the $i$-cyclic shift of a vector $\vv a = (a_0, a_1, \dots, a_{n-1})$ by $\Rot_i(\vv a) = (a_{n-i}, \dots, a_{n-1}, a_0, \dots, a_{n-i-1})$. 
@@ -481,114 +479,33 @@ We retrieve cyclic codes by setting $i = 1$. We call this a QC code of \emph{ind
 Furthermore, if $n = i a$ for some $a \in \NN$, the generator matrix of the QC code can be represented as a block matrix of $a \times a$ circulant matrices. This is the power of QC codes: it lets us introduce some structure into the code so that they can be efficiently represented (by $i$ polynomials) and implemented (using $i$ shift registers), but does not impose total structure on the full code. Hence, quasi-cyclic codes have a module structure: a QC code $\C \subseteq \F^{ia}_q$ with \emph{index} $i$ is an $R_n$-submodule of $\F^{ia}_q$. QC codes have recently seen popularity in cryptographic constructions.
 
 %=======================================================================
-\subsection{BCH and Reed--Solomon Codes}\label{sec:rs}
+\subsection{Reed--Solomon Codes}\label{sec:rs}
 %=======================================================================
 
-The Hamming codes correct a single error. BCH codes, found by
-Hocquenghem~\cite{hoc59} and independently by Bose and
-Ray-Chaudhuri~\cite{brc60}, and generalised to $q$-ary alphabets by Gorenstein
-and Zierler~\cite{gz61}, are cyclic codes \emph{designed} to correct a
-prescribed number of errors. By Lemma~\ref{lem:zeros}, the zeros of a cyclic
-code control its minimum distance, and the idea is to take consecutive powers
-of a primitive element as zeros.
+Reed--Solomon (RS) codes~\cite{rs60} are the most widely used algebraic codes.
+They protect compact discs, QR codes and deep-space links, and in cryptography
+they appear both as components of encryption schemes
+(Section~\ref{sec:enc}) and as the source of the polynomial techniques used in
+proof systems (Section~\ref{sec:cbzk}). They are cyclic codes over a large
+alphabet whose zeros are consecutive powers of a primitive element, which by
+Lemma~\ref{lem:zeros} gives complete control over the minimum distance.
 
-\begin{definition}[BCH code]
-Let $n = q^m - 1$, let $\alpha$ be a primitive element of $\F_{q^m}$, and let
-$M^{[i]}$ be the minimal polynomial of $\alpha^i$ over $\F_q$
-(Theorem~\ref{thm:minpoly}). A \emph{BCH code} of length $n$ and
-\emph{designed distance} $\delta \geq 2$ over $\F_q$ is a cyclic code with
-generator polynomial
-\[
-  g(x) = \operatorname{lcm}\big(M^{[b]}(x), M^{[b+1]}(x), \dots,
-  M^{[b+\delta-2]}(x)\big)
-\]
-for some $b \geq 0$, i.e.\ the cyclic code whose zeros are
-$\alpha^b, \alpha^{b+1}, \dots, \alpha^{b+\delta-2}$ together with the rest of
-their cyclotomic cosets. The code is \emph{narrow-sense} if $b = 1$.
-\end{definition}
-
-The same construction works for any length $n$ with $\gcd(n,q) = 1$, with
-$\alpha$ replaced by a primitive $n$-th root of unity $\beta \in \F_{q^m}$; the
-codes with $n = q^m - 1$ are called \emph{primitive}. Since
-$g = \prod_{j \in S}(x - \alpha^j)$ for $S = C_b \cup \dots \cup C_{b+\delta-2}$,
-a union of $\delta - 1$ cyclotomic cosets of size at most $m$, we get
-$\dim C = n - |S| \geq n - m(\delta - 1)$. For binary narrow-sense codes,
-$C_{2i} = C_i$, so the even indices cost nothing: a designed distance
-$\delta = 2t + 1$ needs at most $mt$ check bits, $\dim C \geq n - mt$.
-
-\begin{theorem}[BCH bound]\label{thm:bch}
-A BCH code $C$ with designed distance $\delta$ has $d(C) \geq \delta$.
-\end{theorem}
-
-\begin{proof}
-The zeros of $C$ include $\alpha^b, \dots, \alpha^{b+\delta-2}$, so by
-Lemma~\ref{lem:zeros} it suffices to show that any $\delta - 1$ columns of
-\[
-  H = \begin{pmatrix}
-    1 & \alpha^b & \alpha^{2b} & \cdots & \alpha^{(n-1)b}\\
-    1 & \alpha^{b+1} & \alpha^{2(b+1)} & \cdots & \alpha^{(n-1)(b+1)}\\
-    \vdots & \vdots & \vdots & & \vdots\\
-    1 & \alpha^{b+\delta-2} & \alpha^{2(b+\delta-2)} & \cdots &
-    \alpha^{(n-1)(b+\delta-2)}
-  \end{pmatrix}
-\]
-are linearly independent. The columns with indices $i_1, \dots, i_{\delta-1}$
-form the matrix $(\alpha^{(b+l)i_j})_{l,j}$. Pulling the factor
-$\alpha^{b i_j}$ out of column $j$ leaves the Vandermonde matrix
-$(\alpha^{l i_j})_{l,j}$ with determinant
-$\prod_{j < j'}(\alpha^{i_{j'}} - \alpha^{i_j}) \neq 0$, because the
-$\alpha^{i_j}$ are distinct.
-\end{proof}
-
-The minimum distance can exceed $\delta$; but if the generator polynomial has
-weight $\delta$, then $d(C) = \delta$ exactly.
-
-\begin{example}
-Let $q = 2$, $m = 4$ and $\alpha \in \F_{16}$ with $\alpha^4 = \alpha + 1$ as
-in Example~\ref{ex:x15}. The narrow-sense binary BCH code of length $15$ with
-designed distance $\delta = 5$ has zeros $\alpha, \alpha^2, \alpha^3, \alpha^4$,
-whose cyclotomic cosets are $C_1 = \{1,2,4,8\}$ and $C_3 = \{3,6,12,9\}$.
-Hence
-\[
-  g(x) = M^{[1]}(x)\,M^{[3]}(x) = (1 + x + x^4)(1 + x + x^2 + x^3 + x^4)
-       = 1 + x^4 + x^6 + x^7 + x^8,
-\]
-and $C$ is a $[15, 7]$-code with $d(C) \geq 5$ by the BCH bound and
-$d(C) \leq \wt(g) = 5$: a $2$-error-correcting $[15, 7, 5]$-code. With
-$\delta = 3$ we get $g = M^{[1]}$ and the Hamming code $\Ham(4,2)$; with
-$\delta = 7$ the coset $C_5 = \{5, 10\}$ is added and we get a
-$[15, 5, 7]$-code.
-\end{example}
-
-\paragraph{Decoding.} The matrix $H$ in the proof of the BCH bound yields an
-efficient algebraic decoder. Let $\vv{w} = \vv{c} + \vv{e}$ be received with
-$\wt(\vv{e}) \leq t = \lfloor (\delta - 1)/2 \rfloor$. The \emph{syndromes}
-$s_l = w(\alpha^{b+l}) = e(\alpha^{b+l})$ for $0 \leq l \leq \delta - 2$
-depend only on the error, and they are power sums of the \emph{error
-locators} $\alpha^i$, $i \in \Supp(\vv{e})$. From the syndromes one computes
-the \emph{error-locator polynomial}
-$\sigma(x) = \prod_{i \in \Supp(\vv{e})}(1 - \alpha^i x)$, either by solving a
-$t \times t$ linear system (Peterson, Gorenstein and Zierler~\cite{gz61}) or
-more efficiently with the Berlekamp--Massey algorithm~\cite{mas69}; its roots
-reveal the error positions, and for $q > 2$ the error values follow from
-another linear system. The whole procedure uses $O(n\delta)$ operations in
-$\F_{q^m}$, see~\cite[Ch.~9]{ms77} or~\cite[Ch.~8]{lx04}. This efficient
-decoder, and the algebraic structure it exploits, is precisely what a
-code-based cryptosystem must hide from the attacker (Section~\ref{sec:enc}).
-
-\paragraph{Reed--Solomon codes.} Taking $m = 1$ in the definition of BCH
-codes gives their most important special case. Now $\alpha$ is a primitive
-element of $\F_q$ itself, the minimal polynomial of $\alpha^i$ over $\F_q$ is
-simply $x - \alpha^i$, and no cyclotomic cosets are needed.
+Throughout, let $\alpha$ be a primitive element of $\F_q$ and $n = q - 1$.
+Since every element of $\F_q^*$ is a root of $x^{q-1} - 1$
+(Theorem~\ref{thm:cyclic-group}), $x^n - 1 = \prod_{i=0}^{n-1}(x - \alpha^i)$
+in $\F_q[x]$, so $\prod_{\gamma \in Z}(x - \gamma)$ is a generator polynomial
+for \emph{every} subset $Z \subseteq \F_q^*$: the zeros of a cyclic code of
+length $q - 1$ over $\F_q$ can be chosen freely.
 
 \begin{definition}[Reed--Solomon code~\cite{rs60}]
-Let $\alpha$ be a primitive element of $\F_q$ and $2 \leq \delta \leq q - 1$.
-A \emph{Reed--Solomon (RS) code} over $\F_q$ with designed distance $\delta$
-is a cyclic code of length $n = q - 1$ with generator polynomial
+Let $2 \leq \delta \leq q - 1$ and $b \geq 0$. The \emph{Reed--Solomon (RS)
+code} over $\F_q$ with \emph{designed distance} $\delta$ is the cyclic code of
+length $n = q - 1$ with generator polynomial
 \[
-  g(x) = (x - \alpha^{b})(x - \alpha^{b+1}) \cdots (x - \alpha^{b+\delta-2})
+  g(x) = (x - \alpha^{b})(x - \alpha^{b+1}) \cdots (x - \alpha^{b+\delta-2}),
 \]
-for some $b \geq 0$.
+i.e.\ the cyclic code whose zeros are the $\delta - 1$ consecutive powers
+$\alpha^b, \alpha^{b+1}, \dots, \alpha^{b+\delta-2}$.
 \end{definition}
 
 \begin{theorem}\label{thm:rs-mds}
@@ -598,15 +515,31 @@ $[q-1, q-\delta, \delta]$-code. In particular, it is MDS.
 
 \begin{proof}
 $\deg g = \delta - 1$, so $k = n - \delta + 1$ by
-Theorem~\ref{thm:cyc-param}. The BCH bound gives $d \geq \delta = n - k + 1$,
-and the Singleton bound gives $d \leq n - k + 1$.
+Theorem~\ref{thm:cyc-param}. By Lemma~\ref{lem:zeros}, $C$ is the kernel of
+\[
+  H = \begin{pmatrix}
+    1 & \alpha^b & \alpha^{2b} & \cdots & \alpha^{(n-1)b}\\
+    1 & \alpha^{b+1} & \alpha^{2(b+1)} & \cdots & \alpha^{(n-1)(b+1)}\\
+    \vdots & \vdots & \vdots & & \vdots\\
+    1 & \alpha^{b+\delta-2} & \alpha^{2(b+\delta-2)} & \cdots &
+    \alpha^{(n-1)(b+\delta-2)}
+  \end{pmatrix} \in \F_q^{(\delta-1) \times n},
+\]
+and we claim that any $\delta - 1$ of its columns are linearly independent,
+so that $d \geq \delta$ by Theorem~\ref{thm:dist-H}. The columns with indices
+$i_1, \dots, i_{\delta-1}$ form the matrix $(\alpha^{(b+l)i_j})_{l,j}$.
+Pulling the factor $\alpha^{b i_j}$ out of column $j$ leaves the Vandermonde
+matrix $(\alpha^{l i_j})_{l,j}$, whose determinant
+$\prod_{j < j'}(\alpha^{i_{j'}} - \alpha^{i_j})$ is non-zero because the
+$\alpha^{i_j}$ are distinct. Finally, the Singleton bound gives
+$d \leq n - k + 1 = \delta$.
 \end{proof}
 
 Thus RS codes have the largest possible minimum distance for their length and
-dimension, and the BCH decoder corrects $t = \lfloor (n-k)/2 \rfloor$ errors:
-every two check symbols buy one correctable error. The price is a large
-alphabet, since the length is bounded by $q - 1$; in practice one typically
-works over $\F_{2^8}$, so that the symbols are bytes.
+dimension, and they correct $t = \lfloor (n-k)/2 \rfloor$ errors: every two
+check symbols buy one correctable error. The price is a large alphabet, since
+the length is bounded by $q - 1$; in practice one typically works over
+$\F_{2^8}$, so that the symbols are bytes.
 
 \begin{example}\label{ex:rs8}
 Let $\alpha \in \F_8 = \F_2(\alpha)$ be a root of $x^3 + x + 1$, so
@@ -617,7 +550,7 @@ $\delta = 3$,
        = x^2 + \alpha^4 x + \alpha^3
 \]
 generates a $[7, 5, 3]$ RS code over $\F_8$, with generator matrix as in
-Theorem~\ref{thm:cyc-param}(ii) and, by Lemma~\ref{lem:zeros},
+Theorem~\ref{thm:cyc-param}(ii) and parity-check matrix
 \[
   H = \begin{pmatrix}
     1 & \alpha   & \alpha^2 & \alpha^3 & \alpha^4 & \alpha^5 & \alpha^6 \\
@@ -630,6 +563,22 @@ $g = (x - 2)(x - 4)(x - 8)(x - 5) = 1 + 8x + 5x^2 + 3x^3 + x^4$ generates a
 $[10, 6, 5]$ RS code.
 \end{example}
 
+\paragraph{Decoding.} The matrix $H$ in the proof of Theorem~\ref{thm:rs-mds}
+yields an efficient algebraic decoder. Let $\vv{w} = \vv{c} + \vv{e}$ be
+received with $\wt(\vv{e}) \leq t$. The \emph{syndromes}
+$s_l = w(\alpha^{b+l}) = e(\alpha^{b+l})$ for $0 \leq l \leq n - k - 1$ depend
+only on the error, and they are power sums of the \emph{error locators}
+$\alpha^i$, $i \in \Supp(\vv{e})$, weighted by the error values. From the
+syndromes one computes the \emph{error-locator polynomial}
+$\sigma(x) = \prod_{i \in \Supp(\vv{e})}(1 - \alpha^i x)$, either by solving a
+$t \times t$ linear system~\cite{gz61} or more efficiently with the
+Berlekamp--Massey algorithm~\cite{mas69}; its roots reveal the error
+positions, and the error values follow from another linear system. The whole
+procedure uses $O(n(n-k))$ operations in $\F_q$, see~\cite[Ch.~9--10]{ms77}
+or~\cite[Ch.~8]{lx04}. This efficient decoder, and the algebraic structure it
+exploits, is precisely what a code-based cryptosystem must hide from the
+attacker (Section~\ref{sec:enc}).
+
 \paragraph{The evaluation view.} Reed and Solomon~\cite{rs60} originally
 defined their codes as \emph{polynomial codes}: a message
 $(f_0, \dots, f_{k-1}) \in \F_q^k$ is identified with the polynomial
@@ -641,13 +590,13 @@ non-zero field elements,
 \]
 Two distinct polynomials of degree $< k$ agree in at most $k - 1$ points, so
 distinct codewords differ in at least $n - k + 1$ coordinates: this code is
-MDS by a one-line argument. It is in fact the narrow-sense RS code of
-dimension $k$: writing $c(x) = \sum_j f(\alpha^j) x^j$, one computes
+MDS by a one-line argument. It is in fact the RS code of dimension $k$ with
+$b = 1$: writing $c(x) = \sum_j f(\alpha^j) x^j$, one computes
 $c(\alpha^i) = \sum_l f_l \sum_j \alpha^{j(l+i)} = n f_{-i \bmod n}$, which
 vanishes for $i = 1, \dots, n - k$. Any $k$ coordinates of a codeword
 determine $f$ by Lagrange interpolation, and the extended code is obtained by
-also evaluating at $0$. This is also the view behind proof systems such as SDitH
-(Section~\ref{sec:cbzk}), which interpolate a witness through distinct
+also evaluating at $0$. This is also the view behind proof systems such as
+SDitH (Section~\ref{sec:cbzk}), which interpolate a witness through distinct
 evaluation points in the same way.
 
 Replacing the evaluation points $1, \alpha, \dots, \alpha^{n-1}$ by any $n \leq
@@ -671,12 +620,11 @@ code over $\F_{2^m}$ becomes a binary code by writing each symbol as $m$ bits
 with respect to a basis of $\F_{2^m}$ over $\F_2$: an $[n, k, d]$-code over
 $\F_{2^m}$ gives a binary $[mn, mk, \geq d]$-code. Its relative distance is
 poor, but a burst of up to $m(t-1) + 1$ consecutive bit errors hits at most
-$t$ symbols and is therefore corrected. This makes RS codes the standard
-choice for compact discs, QR codes and deep-space links, usually as the
-\emph{outer code} of a concatenated code: an inner binary code corrects most
-bit errors, and the RS code cleans up the remaining symbol errors. HQC uses
-exactly this design, with a shortened $[46, 16, 31]$ RS code over $\F_{256}$
-as outer code and a repeated Reed--Muller code as inner code
+$t$ symbols and is therefore corrected. This is why RS codes are usually used
+as the \emph{outer code} of a concatenated code: an inner binary code corrects
+most bit errors, and the RS code cleans up the remaining symbol errors. HQC
+uses exactly this design, with a shortened $[46, 16, 31]$ RS code over
+$\F_{256}$ as outer code and a repeated Reed--Muller code as inner code
 (Section~\ref{sec:hqc}).
 
 \subsection{Low/Medium Density Parity Check Codes}\label{sec:mdpc}
