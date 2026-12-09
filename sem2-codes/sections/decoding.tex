@@ -1,0 +1,195 @@
+\section{The Hardness of Code-Based Cryptography}\label{sec:hardness}
+% TODO
+% Discuss SD and ISD
+
+In this section, we discuss the two main computational problems that code-based cryptography relies on. They are \emph{syndrome decoding} and \emph{information set decoding}. As mentioned previously, syndrome decoding is an NP-complete problem and thus provides solid ground to work from when building cryptography.
+
+%=======================================================================
+\subsection{Encoding and Decoding Linear Codes}
+%=======================================================================
+
+\paragraph{Encoding.} Let $G$ be a generator matrix of an $[n,k]$-code $C$. The
+map $\F_q^k \to C$, $\vv{u} \mapsto \vv{u}G$, is a linear bijection, so a
+message $\vv{u}$ of length $k$ is \emph{encoded} as the codeword $\vv{u}G$ of
+length $n$. If $G = (I_k \mid X)$ is in standard form, then
+$\vv{u}G = (\vv{u} \mid \vv{u}X)$: the first $k$ symbols (\emph{information
+digits}) are the message itself, and the remaining $n - k$ symbols (\emph{check
+digits}) carry the redundancy. Such an encoding is called \emph{systematic}.
+
+\begin{example}
+The binary $[5,3]$-code with generator matrix $G$ below encodes as follows.
+\[
+  G = \begin{pmatrix} 1&0&0&1&1\\ 0&1&0&0&1\\ 0&0&1&1&0 \end{pmatrix}
+  \qquad
+  \begin{array}{c|cccccccc}
+    \vv{u} & 000 & 001 & 010 & 011 & 100 & 101 & 110 & 111\\ \hline
+    \vv{u}G & 00000 & 00110 & 01001 & 01111 & 10011 & 10101 & 11010 & 11100
+  \end{array}
+\]
+\end{example}
+
+\paragraph{Decoding.} We begin with a central definition.
+
+\begin{definition}[Syndrome]\label{def:syndrome}
+Let $H$ be a parity-check matrix of an $[n,k]$-code $C$. The \emph{syndrome} of
+$\vv{w} \in \F_q^n$ is $S(\vv{w}) = \vv{w}H^T \in \F_q^{n-k}$.
+\end{definition}
+
+Decoding amounts to finding the message $\vv u$ given a word $\vv w$ (which is $\F^n_q$, but not necessarily in $\C$) and its syndrome $\vv s$. More precisely, we strive to solve one of the following (equivalent) problems:
+\begin{itemize}
+  \item Given a word $\vv w$, find the codeword $x \in C$ closest to $\vv w$ (in terms of the Hamming distance).
+  \item Find an error $\vv e \in \vv w + \C$ of minimal Hamming weight.
+  \item Find an error $\vv e \in \{\vv w \in \F_q^n \; | \; \vv w H^\top = \vv s \} =: S^{-1}_H(\vv s)$.
+\end{itemize}
+After finding a codeword $\vv x$, it can be mapped back to $\vv u$. There exist efficient algorithms for solving decoding problems on specific codes. For a random code however, decoding is believed to be hard.
+
+\paragraph{Coset decoding.} Let's begin by discussing a simple and general procedure for decoding that is easy to understand.
+
+\begin{definition}[Coset]
+Let $C \subseteq \F_q^n$ be a linear code and $\vv{u} \in \F_q^n$. The
+\emph{coset} of $C$ determined by $\vv{u}$ is
+$C + \vv{u} = \{\vv{c} + \vv{u} : \vv{c} \in C\}$.
+\end{definition}
+
+Since $C$ is a subgroup of the abelian group $\F_q^n$, Lagrange's theorem gives:
+
+\begin{theorem}
+Let $C$ be an $[n,k]$-code over $\F_q$. The cosets of $C$ partition $\F_q^n$
+into $q^{n-k}$ sets of size $q^k$, and $C + \vv{u} = C + \vv{v}$ if and only if
+$\vv{u} - \vv{v} \in C$.
+\end{theorem}
+
+Suppose $\vv{c} \in C$ is sent and $\vv{w}$ is received. Then $\vv{e} = \vv{w} -
+\vv{c}$ is the \emph{error pattern}, and $\vv{w} \in C + \vv{e}$. Since few
+errors are more likely than many, we look for $\vv{e}$ of small weight in the
+coset of $\vv{w}$.
+
+\begin{definition}[Coset leader]
+A word of minimum weight in a coset is called a \emph{leader} of that coset.
+\end{definition}
+
+\begin{theorem}[Coset decoding]
+Let $\vv{w} \in \F_q^n$ and let $\vv{e}$ be a leader of $C + \vv{w}$. Then
+$\vv{w} - \vv{e}$ is a nearest codeword to $\vv{w}$.
+\end{theorem}
+
+\begin{proof}
+$\vv{w} - \vv{e} \in C$ as $\vv{w}, \vv{e}$ lie in the same coset. For every
+$\vv{c} \in C$, $\vv{w} - \vv{c} \in C + \vv{w}$, so
+$d(\vv{w}, \vv{w} - \vv{e}) = \wt(\vv{e}) \leq \wt(\vv{w} - \vv{c}) =
+d(\vv{w}, \vv{c})$.
+\end{proof}
+
+If a coset has several leaders, the nearest codeword is not unique: complete
+decoding picks one leader, incomplete decoding requests retransmission.
+
+\subsection{Syndrome Decoding}\label{sec:syndrome-decoding}
+While coset decoding is intuitive and easy to understand, listing the cosets is a very impractical approach for large codes. We can instead exploit the underlying mathematics of syndromes, since they identify the coset of a word directly.
+
+\begin{theorem}
+For all $\vv{u}, \vv{v} \in \F_q^n$:
+(i) $S(\vv{u} + \vv{v}) = S(\vv{u}) + S(\vv{v})$;
+(ii) $S(\vv{u}) = \vv{0}$ if and only if $\vv{u} \in C$;
+(iii) $S(\vv{u}) = S(\vv{v})$ if and only if $C + \vv{u} = C + \vv{v}$.
+In particular $S$ induces a bijection between the $q^{n-k}$ cosets of $C$ and
+$\F_q^{n-k}$.
+\end{theorem}
+
+\begin{proof}
+(i) is linearity of $\vv{w} \mapsto \vv{w}H^T$, (ii) is Lemma~\ref{lem:GH}, and
+(iii) follows: $S(\vv{u}) = S(\vv{v}) \iff S(\vv{u} - \vv{v}) = \vv{0} \iff
+\vv{u} - \vv{v} \in C$.
+\end{proof}
+
+A table listing one leader for each coset together with its syndrome is called a
+\emph{syndrome look-up table}. If $d(C) = d$, every $\vv{e}$ with $\wt(\vv{e})
+\leq \lfloor (d-1)/2 \rfloor$ is the unique leader of its coset (by
+Theorem~\ref{thm:detect-correct}), which simplifies building the table. For
+incomplete decoding, syndromes whose coset has several leaders are marked
+``$\ast$''.
+
+\medskip
+\noindent\textbf{Decoding procedure.} Given a received word $\vv{w}$:
+\begin{enumerate}
+  \item compute $\vv{s} = S(\vv{w}) = \vv{w}H^T$;
+  \item look up the coset leader $\vv{e}$ with $S(\vv{e}) = \vv{s}$;
+  \item decode $\vv{w}$ to $\vv{w} - \vv{e}$.
+\end{enumerate}
+
+\begin{example}
+The binary $[4,2]$-code $C = \{0000, 0111, 1001, 1110\}$ has
+\[
+  G = \begin{pmatrix} 1&0&0&1\\ 0&1&1&1 \end{pmatrix}, \qquad
+  H = \begin{pmatrix} 0&1&1&0\\ 1&1&0&1 \end{pmatrix}.
+\]
+Its cosets, leaders and syndromes are
+\begin{center}
+\begin{tabular}{llc}
+  \toprule
+  coset & leader(s) & syndrome \\
+  \midrule
+  $C = \{0000, 0111, 1001, 1110\}$ & $0000$ & $00$ \\
+  $C + 0001 = \{0001, 0110, 1000, 1111\}$ & $0001$, $1000$ & $01$ ($\ast$) \\
+  $C + 0010 = \{0010, 0101, 1011, 1100\}$ & $0010$ & $10$ \\
+  $C + 0100 = \{0100, 0011, 1101, 1010\}$ & $0100$ & $11$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+To decode $\vv{w} = 1101$ we compute $S(\vv{w}) = 11$, whose leader is $0100$, so
+$\vv{w}$ is decoded to $1101 - 0100 = 1001$.
+\end{example}
+
+\paragraph{The Syndrome Decoding Problem.} The look-up table has $q^{n-k}$ entries, so it is only practical for very small codes. Structured codes, such as the Hamming codes, avoid the table altogether because their structure gives an efficient decoding algorithm. For a random linear code, however, no such algorithm is known. This is the computational problem that code-based cryptography relies on.
+
+\begin{definition}[Syndrome Decoding Problem, as given in \cite{overbeck_code-based_2009}]\label{def:sd}
+  Given a matrix $H \in \F_q^{(n-k) \times n}$, a syndrome $\vv s \in \F_q^{n-k}$ and $u \in \ZZ^+$, find a word $\vv e \in S^{-1}_H(\vv s)$ such that $\wt(\vv e) \leq u$.
+\end{definition}
+The general decoding problem of finding the closest codeword given a word is equivalent to SD \cite{weger_survey_2024}. The hardness of SD depends on $n$, $k$ and $u$. For instance, if $u \geq n-k$, a solution can be found by Gaussian elimination. The hardest instances have $u$ close to the
+Gilbert--Varshamov distance of the code. There is a corresponding decision problem, Decisional Syndrome Decoding (DSD), which essentially says that syndromes of low-weight vectors look random.
+
+\begin{definition}[Decisional Syndrome Decoding Problem]\label{def:dsd}
+  Let $H \in \F_q^{(n-k) \times n}$ be uniformly random and let $\vv e \in \F_q^n$ be uniformly random among the vectors of weight $u$. The \emph{Decisional Syndrome Decoding} (DSD) problem is to distinguish $(H, \vv e H^T)$ from $(H, \vv s')$ with $\vv s'$ uniform in $\F_q^{n-k}$.
+\end{definition}
+
+Security proofs for encryption schemes usually rely on DSD. This problem is NP-complete due to \cite{BMvT78} (who proved it for $q = 2$), but this is a worst-case statement. From multiple decades of experience, it is also believed that the problem is hard in the average case as well, for random linear codes. 
+
+\subsection{Information Set Decoding}\label{sec:isd}
+To complete the discussion on the hardness of code-based cryptography, we also discuss the most popular algorithm for solving SD in the cryptographic community: Information Set Decoding. This is a generic algorithm and has been used to construct decoding attacks on cryptosystems such as McEliece and Niederreiter. The complexity of ISD, being the best generic attack, is often used to set parameters in code-based cryptography.
+
+To introduce the algorithm, we first need the following definition.
+
+\begin{definition}[Information Set \cite{weger_survey_2024}]
+  Let $k \leq n$ be positive integers and let $\C$ be an $[n,k]$-linear code over $\F_q$. For a set $S \subseteq \{ 1, \ldots, n \}$, let $\vv x_S$ denote the entries of $\vv x \in \F_q^n$ indexed by $S$. Then a set $I \subset \{ 1, \ldots, n \}$ of size $k$ is called an \emph{information set} of $\C$ if $ | \C | = | \{ \vv c_I \; | \; \vv c \in \C \} |$.
+\end{definition}
+Thus, an $[n,k]$-linear code is completely defined by an information set. 
+
+Information Set Decoding then proceeds according to Algorithm~\ref{alg:isd}, using the parity-check matrix $H$. The ISD algorithm can equivalently be formulated in terms of the generator matrix $G$, see for example \cite{overbeck_code-based_2009}. Similarly to vectors, we let $A_I$ for a matrix $A$ and set $I \subseteq \{ 1, \ldots, n \}$ mean $A$ restricted to the columns indexed by $I$, and $A_{I^C}$ the matrix restricted to the columns indexed by the complement of $I$.
+
+\begin{algorithm}
+\caption{Information set decoding (with parameter $p$), as in \cite{weger_survey_2024}.}\label{alg:isd}
+\begin{algorithmic}[1]
+  \Require a parameter $p$, a parity-check matrix $H \in \F_q^{(n-k) \times n}$ of a code $\C$,
+    a syndrome $\vv s \in \F_q^{n-k}$ and an integer $u$, such that some
+    $\vv e \in \F_q^n$ with $\wt(\vv e) \leq u$ satisfies $\vv e H^T = \vv s$
+  \Ensure a vector $\vv e \in \F_q^n$ with $\vv e H^T = \vv s$ and
+    $\wt(\vv e) \leq u$
+  \Loop
+    \State Choose a random information set $I \subseteq \{1, \dots, n\}$
+      of size $k$ for $\C$.
+    \State Find an invertible $U \in \F_q^{(n-k) \times (n-k)}$ such that
+      $(UH)_{I^C} = I_{n-k}$, and set $A = (UH)_I \in \F_q^{(n-k) \times k}$
+      and $\vv s' = \vv s U^T$.
+    \ForAll{$\vv x \in \F_q^k$ with $\wt(\vv x) \leq p$}
+      \State Let $\vv e \in \F_q^n$ be the vector with $\vv e_I = \vv x$ and
+        $\vv e_{I^C} = \vv s' - \vv x A^T$.
+      \If{$\wt(\vv e) \leq u$}
+        \State \Return $\vv e$
+      \EndIf
+    \EndFor
+  \EndLoop
+\end{algorithmic}
+\end{algorithm}
+
+The rationale behind Algorithm~\ref{alg:isd} is to guess where the error is \emph{not}. It starts by bringing $H$ into systematic form. Then every vector with syndrome $\vv s$ is determined by its entries on the information set $I$, so it suffices to guess $\vv e_I$. Since $(UH)_{I^C} = I_{n-k}$, the parity-check equations $\vv e H^T U^T = \vv s U^T$ are $\vv e_I A^T + \vv e_{I^C} = \vv s'$ in this formalism. Hence every vector $\vv e$ with syndrome $\vv s$ is determined by its entries on $I$, and line~5 constructs the unique such vector with $\vv e_I = \vv x$. If the unknown error $\vv e$ has at most $p$ non-zero entries on $I$, the inner loop will find it since it searches through the complete space. Choosing $I$ at random is therefore a guess that almost all $u$ errors lie outside $I$. Since this guess succeeds only with small probability, the algorithm repeats it with new information sets. Hence, the parameter $p$ balances the cost of each iteration against its probability of success.
+
+The original (``plain'') ISD was proposed by Prange in 1962 \cite{pra62}. Several improvements have been made since then. The fastest known binary ISD algorithms still run in $2^{en}$ operations, where the constant $e \approx 0.10$ \cite{weger_survey_2024}. Grover's algorithm can be used to speedup the search for an information set on a quantum computer.

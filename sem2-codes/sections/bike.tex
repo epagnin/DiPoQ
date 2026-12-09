@@ -1,0 +1,185 @@
+\subsection{BIKE}\label{sec:bike}
+
+BIKE (Bit Flipping Key Encapsulation)~\cite{bike22} is a KEM that follows the
+McEliece approach of Section~\ref{sec:mceliece}, but with the binary Goppa codes
+replaced by the quasi-cyclic moderate-density parity-check (QC-MDPC) codes of
+Section~\ref{sec:mdpc}, as proposed by Misoczki, Tillich, Sendrier and
+Barreto~\cite{MIS13}. The trapdoor is a sparse parity-check matrix, which can be
+decoded with bit flipping, and the public key is a dense parity-check matrix of
+the same code. Since the code is quasi-cyclic, this matrix is given by a single
+polynomial, and the public key has about $1.5$~kB at the lowest security level,
+instead of the $261$~kB of Classic McEliece. The price is that the decoder
+sometimes fails, and its failure rate is hard to analyse. BIKE was a
+fourth-round candidate of the NIST process, but NIST selected HQC
+(Section~\ref{sec:hqc}) instead, mainly for this reason~\cite{nist8545}.
+
+\paragraph{The scheme.} Let $r$ be a prime such that $2$ generates
+$(\mathbb{Z}/r\mathbb{Z})^*$, and let $R = \F_2[X]/(X^r - 1)$. We use the
+multiplication and the circulant matrices $\rot(\cdot)$ defined for HQC in
+Section~\ref{sec:hqc}, and identify $R^2$ with $\F_2^{2r}$.
+The secret key is a pair $(\vv{h}_0, \vv{h}_1) \in R^2$ with
+$\wt(\vv{h}_0) = \wt(\vv{h}_1) = w/2$. It defines the parity-check matrix
+$H = (\rot(\vv{h}_0) \mid \rot(\vv{h}_1))$ of a QC-MDPC $[2r, r]$-code with row
+weight $w$, and the syndrome of $(\vv{e}_0, \vv{e}_1)$ is
+$\vv{e}_0\vv{h}_0 + \vv{e}_1\vv{h}_1$. The public key
+$\vv{h} = \vv{h}_1\vv{h}_0^{-1}$ describes the systematic form
+$\rot(\vv{h}_0)^{-1}H = (I_r \mid \rot(\vv{h}))$ of the same code. No
+scrambling matrices are needed, because the systematic form already hides the
+sparse $H$. As $X^r - 1 = (X + 1)(1 + X + \dots + X^{r-1})$ with both factors
+irreducible, $\vv{h}_0$ is invertible whenever its weight is odd and smaller than $r$, so $w/2$ is
+chosen odd.
+
+The KEM is given in Figure~\ref{fig:bike}. As in Niederreiter's variant, the
+sender encodes a random $m$ as an error $(\vv{e}_0, \vv{e}_1)$ of weight $t$,
+and $\vv{c}_0 = \vv{e}_0 + \vv{e}_1\vv{h}$ is its syndrome for the public matrix
+$(I_r \mid \rot(\vv{h}))$. The second component $c_1$ lets the receiver recover
+$m$ from the error. The comparison $\vv{e}' = \mathcal{H}(m')$ is the
+re-encryption check of the Fujisaki--Okamoto transform~\cite{fo99,hhk17} with
+implicit rejection, as in HQC.
+
+\begin{figure}[h]
+\centering
+\begin{pchstack}[center]
+\procedure{$\Alg{KeyGen}()$}{%
+(\vv{h}_0, \vv{h}_1) \sample \mathcal{S}^r_{w/2} \times \mathcal{S}^r_{w/2} \\
+\vv{h} \gets \vv{h}_1\vv{h}_0^{-1} \\
+\sigma \sample \{0,1\}^\ell \\
+\pcreturn \ek = \vv{h},\ \dk = (\vv{h}_0, \vv{h}_1, \sigma)}
+\pchspace
+\procedure{$\Alg{Encaps}(\ek)$}{%
+m \sample \{0,1\}^\ell \\
+(\vv{e}_0, \vv{e}_1) \gets \mathcal{H}(m) \\
+c \gets (\vv{e}_0 + \vv{e}_1\vv{h},\ m \oplus \mathcal{L}(\vv{e}_0, \vv{e}_1)) \\
+\pcreturn (c, \mathcal{K}(m, c))}
+\pchspace
+\procedure{$\Alg{Decaps}(\dk, c = (\vv{c}_0, c_1))$}{%
+\vv{e}' \gets \Alg{BGF}(\vv{c}_0\vv{h}_0, \vv{h}_0, \vv{h}_1) \\
+m' \gets c_1 \oplus \mathcal{L}(\vv{e}') \\
+\pcif \vv{e}' = \mathcal{H}(m') \pcthen \pcreturn \mathcal{K}(m', c) \\
+\pcreturn \mathcal{K}(\sigma, c)}
+\end{pchstack}
+\caption{The BIKE KEM, with $\mathcal{S}^n_t$ as in Section~\ref{sec:mceliece}
+and $\ell = 256$. The hash function $\mathcal{H}$ maps to errors in
+$\mathcal{S}^{2r}_t$, and $\mathcal{L}$ and $\mathcal{K}$ map to
+$\{0,1\}^\ell$. $\Alg{BGF}$ is the bit-flipping decoder of~\cite{dgk20}.}
+\label{fig:bike}
+\end{figure}
+
+\paragraph{Decoding and failures.} The receiver computes
+$\vv{s} = \vv{c}_0\vv{h}_0 = \vv{e}_0\vv{h}_0 + \vv{e}_1\vv{h}_1$, the syndrome
+of the error for the secret sparse matrix $H$, and decodes it with bit flipping
+(Section~\ref{sec:mdpc}). Coordinate $j$ of $\vv{e}_i$ takes part in the parity
+checks in $\Supp(X^j\vv{h}_i)$, so its number of unsatisfied checks is
+$|\Supp(X^j\vv{h}_i) \cap \Supp(\vv{s})|$. BIKE uses the Black-Grey-Flip (BGF)
+decoder~\cite{dgk20}. It runs a fixed number of five iterations, which allows a
+constant-time implementation, with a threshold that depends on the weight of
+the current syndrome. In the first iteration it re-examines the positions it
+has just flipped and those whose counters were just below the threshold. If the
+decoder returns $(\vv{e}_0, \vv{e}_1)$, then $m' = m$, the check passes and both
+parties obtain $\mathcal{K}(m, c)$. Otherwise decapsulation fails. The
+probability of this over random keys and messages is the DFR of the decoder.
+Unlike for McEliece with Goppa codes, it is never zero.
+
+\begin{example}\label{ex:toy-bike}
+Let $r = 13$ (where $2$ has order $12$), $w = 6$ and $t = 2$, and take
+$\vv{h}_0 = 1 + X + X^3$ and $\vv{h}_1 = 1 + X^4 + X^6$. Then
+$\vv{h}_0^{-1} = X + X^4 + X^5 + X^6 + X^8 + X^{11} + X^{12}$, and the public key
+$\vv{h} = \vv{h}_1\vv{h}_0^{-1} = X^2 + X^3 + X^5 + X^6 + X^7 + X^9 + X^{12}$
+shows no trace of the sparse $\vv{h}_0$ and $\vv{h}_1$. Suppose
+$\mathcal{H}(m) = (X^2, X^4)$. Then
+$\vv{c}_0 = X^2 + X^4\vv{h} = 1 + X^2 + X^3 + X^6 + X^7 + X^9 + X^{10} + X^{11}$,
+and the receiver computes
+\[
+  \vv{s} = \vv{c}_0\vv{h}_0 = X^2 + X^3 + X^4 + X^5 + X^8 + X^{10}
+  = X^2\vv{h}_0 + X^4\vv{h}_1.
+\]
+The counters $|\Supp(X^j\vv{h}_i) \cap \Supp(\vv{s})|$ for $j = 0, \dots, 12$
+are
+\[
+  (1,2,3,2,2,2,0,2,1,1,1,0,1) \text{ for } i = 0, \qquad
+  (1,1,2,1,3,1,1,0,1,1,2,2,2) \text{ for } i = 1.
+\]
+With threshold $b = 3$, one iteration flips exactly coordinate $2$ of
+$\vv{e}_0$ and coordinate $4$ of $\vv{e}_1$, which recovers $(X^2, X^4)$. At
+this size, however, bit flipping is far from optimal. The toy code has minimum
+distance $6$, so every error of weight $2$ is determined by its syndrome. Yet
+the same decoder, iterated, corrects only $130$ of the $325$ errors of
+weight~$2$.
+\end{example}
+
+\paragraph{Security.} The public key and the ciphertext lead to two problems
+for random quasi-cyclic codes:
+\begin{itemize}
+  \item \emph{key recovery}: since $\vv{h}_1 + \vv{h}_0\vv{h} = \vv{0}$, the
+    secret $(\vv{h}_1, \vv{h}_0)$ is a codeword of weight $w$ in the public
+    code with parity-check matrix $(I_r \mid \rot(\vv{h}))$, and the attacker
+    has to find it;
+  \item \emph{message recovery}: recovering $(\vv{e}_0, \vv{e}_1)$ from
+    $\vv{c}_0$ is the QCSD problem of Section~\ref{sec:hqc} with weight $t$.
+\end{itemize}
+The underlying encryption is IND-CPA secure in the random-oracle model if the
+decisional versions of these problems are hard, that is, if $\vv{h}$ and
+$\vv{c}_0$ cannot be distinguished from random elements of $R$ with the same
+parity~\cite{bike22,nist8545}. The best known attacks are the ISD algorithms of
+Section~\ref{sec:isd}, at a cost of about $2^w$ and $2^t$ for these codes of
+rate $1/2$~\cite{cs16}. The cyclic shifts $(X^i\vv{h}_1, X^i\vv{h}_0)$ are also
+solutions, which saves a factor $r$ for key recovery, and the $\sqrt{r}$
+speed-up of~\cite{sen11} applies to message recovery. At Level~1
+(Table~\ref{tab:bike}) this gives $2^{142}/r \approx 2^{128.4}$ and
+$2^{134}/\sqrt{r} \approx 2^{127.2}$, both close to the target $2^{128}$. Here
+$w$ and $t$ are of order $\sqrt{2r} \approx 157$, the MDPC regime of
+Section~\ref{sec:mdpc}.
+
+The Fujisaki--Okamoto transform gives IND-CCA2 security only if the DFR is
+below $2^{-\lambda}$ at security level $\lambda$~\cite{hhk17}. This is a
+practical concern. Guo, Johansson and Stankovski~\cite{gjs16} observed that the
+failure probability depends on the distances between the ones of the error and
+those of $\vv{h}_0$. By sending many ciphertexts and noting which ones fail to
+decrypt, they recovered the secret key of QC-MDPC McEliece. Early versions of
+BIKE were therefore meant only for ephemeral keys. A DFR of $2^{-128}$ cannot be
+measured, so it is estimated by simulating at parameters where failures are
+frequent and extrapolating~\cite{sv19}. This assumes that the DFR keeps falling
+steeply as $r$ grows, rather than levelling off in an \emph{error floor}.
+Wang, Wang and Wang~\cite{www23} found a class of weak keys which alone raise
+the average DFR at Level~1 to at least $2^{-117}$. The round-4 decoder therefore
+uses higher thresholds in its first iteration, which reduces their effect. A
+recent model of the error floor~\cite{alp+25} predicts a DFR of $2^{-129.5}$ for
+typical keys if $r$ is increased from $12\,323$ to $13\,477$ at Level~1.
+
+\paragraph{Parameters.} Table~\ref{tab:bike} lists the three parameter sets.
+The encapsulation key $\vv{h}$ has $r$ bits and the ciphertext $r + \ell$ bits.
+The secret key is stored as the positions of the $w$ ones of
+$(\vv{h}_0, \vv{h}_1)$ together with $\sigma$.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccccccc}
+  \toprule
+  Parameter set & Security & $r$ & $w$ & $t$ & $|\ek|$ (B) & $|\dk|$ (B)
+  & $|c|$ (B) \\
+  \midrule
+  Level 1 & 128 & 12\,323 & 142 & 134 & 1\,541 & 281 & 1\,573 \\
+  Level 3 & 192 & 24\,659 & 206 & 199 & 3\,083 & 419 & 3\,115 \\
+  Level 5 & 256 & 40\,973 & 274 & 264 & 5\,122 & 580 & 5\,154 \\
+  \bottomrule
+\end{tabular}
+\caption{BIKE parameter sets with key and ciphertext sizes in
+bytes~\cite{bike22,nist8545}.}
+\label{tab:bike}
+\end{table}
+
+At Level~1, BIKE's encapsulation key and ciphertext are about $70\%$ and $35\%$
+of the size of HQC's (Table~\ref{tab:hqc-params}), and about twice as large as
+those of ML-KEM-512~\cite{fips203}. In NIST's benchmarks BIKE was $6$--$10$
+times slower than HQC in key generation, which needs the inversion of
+$\vv{h}_0$ in $R$. It was $5$--$7$ times slower in decapsulation and about
+twice as fast in encapsulation~\cite{nist8545}.
+
+At the end of the third round, NIST had announced that it would standardise at
+most one of BIKE and HQC. It found that BIKE would complement ML-KEM well, with
+balanced performance and smaller keys and ciphertexts than HQC. Both schemes,
+however, need a sufficiently low DFR for IND-CCA2 security, and NIST ``does not
+consider the DFR analysis for BIKE to be as mature as that for HQC''. HQC, in
+contrast, ``is not believed to require additional modifications''. NIST
+therefore selected HQC in March 2025, and BIKE is no longer under consideration
+for standardisation~\cite{nist8545}.

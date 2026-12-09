@@ -1,0 +1,838 @@
+\section{Preliminaries}\label{sec:preliminaries}
+
+When information is sent over a physical medium (a wire, a radio link, a
+storage device) some of the transmitted symbols may be corrupted.
+\emph{Coding theory} studies how to add redundancy to a message so that such
+errors can be \emph{detected} and, ideally, \emph{corrected}. Shannon's channel
+coding theorem~\cite{sha48} guarantees that over any noisy channel reliable
+communication is possible at every rate below the capacity of the channel. Its
+proof is non-constructive, and the task of coding theory is to find explicit
+codes that correct many errors without sacrificing too much information rate,
+together with efficient encoding and decoding algorithms.
+
+This section collects the mathematical background used in the rest of the
+report. It is based on lectures 1--14 of the course
+4MA424 \emph{Coding Theory} at Linnaeus University~\cite{sve21}, which follows
+Chapters 1--8 of~\cite{lx04}. The interested reader is also referred to~\cite{ms77}. Standard algebraic facts are stated
+without proof; proofs are given when they are short or illustrate a technique
+used later.
+
+%=======================================================================
+\subsection{Codes and Communication Channels}
+%=======================================================================
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth, node distance=0.45cm,
+    box/.style={draw, rounded corners=2pt, minimum height=0.7cm,
+    align=center, font=\small}]
+  \node[box] (src) {message};
+  \node[box, right=of src] (enc) {channel\\encoder};
+  \node[box, right=of enc, minimum width=1.8cm] (ch) {channel};
+  \node[box, right=of ch] (dec) {channel\\decoder};
+  \node[box, right=of dec] (rcv) {receiver};
+  \node[above=0.35cm of ch, font=\small] (noise) {noise};
+  \draw[->] (src) -- (enc);
+  \draw[->] (enc) -- (ch);
+  \draw[->] (ch) -- (dec);
+  \draw[->] (dec) -- (rcv);
+  \draw[->] (noise) -- (ch);
+\end{tikzpicture}
+\end{center}
+
+A \emph{channel encoder} maps a message to a longer word containing redundancy;
+after transmission, a \emph{channel decoder} tries to recover the word that was
+sent. From a mathematical point of view the encoder and decoder should achieve
+(1) maximal transfer of information per transmitted symbol and (2) maximal
+capability of detecting and correcting errors. These two goals conflict.
+
+\begin{definition}[Codes]
+Let $A$ be a finite set of $q \geq 2$ elements, called the \emph{alphabet}.
+\begin{itemize}
+  \item[(i)] A \emph{word of length $n$} over $A$ is a string
+    $\vv{w} = w_1 w_2 \cdots w_n$ with $w_i \in A$, which we also write as a
+    vector $(w_1, \dots, w_n) \in A^n$.
+  \item[(ii)] A \emph{$q$-ary (block) code of length $n$} is a non-empty subset
+    $C \subseteq A^n$. Its elements are \emph{codewords} and $M = |C|$ is its
+    \emph{size}. We call $C$ an \emph{$(n,M)$-code}.
+  \item[(iii)] The \emph{(information) rate} of $C$ is
+    $R(C) = \frac{1}{n}\log_q M$.
+\end{itemize}
+Codes with $q = 2$ are \emph{binary}; codes with $q = 3$ are \emph{ternary}.
+\end{definition}
+
+\begin{example}
+$C = \{0001, 2111, 2122, 1001, 0022\}$ is a ternary $(4,5)$-code with rate
+$\frac14 \log_3 5 \approx 0.366$.
+\end{example}
+
+% Could be removed
+\begin{comment}
+\begin{definition}[Channels]
+A \emph{communication channel} consists of a finite alphabet
+$A = \{a_1, \dots, a_q\}$ and \emph{forward channel probabilities}
+$P(a_i \mid a_j) = \Pr[a_i \text{ received} \mid a_j \text{ sent}]$ with
+$\sum_{i=1}^q P(a_i \mid a_j) = 1$ for every $j$.
+\begin{itemize}
+  \item[(i)] The channel is \emph{memoryless} if symbols are corrupted
+    independently, i.e.\ for words $\vv{c}, \vv{x} \in A^n$,
+    $P(\vv{x} \mid \vv{c}) = \prod_{i=1}^n P(x_i \mid c_i)$.
+  \item[(ii)] A \emph{$q$-ary symmetric channel} with error probability $p$ is a
+    memoryless channel with $|A| = q$ in which every symbol is received
+    incorrectly with probability $p$, and then each of the $q-1$ wrong symbols
+    is equally likely: $P(a \mid a) = 1 - p$ and $P(b \mid a) = p/(q-1)$ for
+    $b \neq a$.
+  \item[(iii)] For $q = 2$ this is the \emph{binary symmetric channel} (BSC)
+    with \emph{crossover probability} $p$:
+\end{itemize}
+\begin{center}
+\begin{tikzpicture}[>=Stealth, font=\small]
+  \node (a0) at (0,1.6) {$0$}; \node (b0) at (3.5,1.6) {$0$};
+  \node (a1) at (0,0) {$1$}; \node (b1) at (3.5,0) {$1$};
+  \draw[->] (a0) -- node[above] {$1-p$} (b0);
+  \draw[->] (a1) -- node[below] {$1-p$} (b1);
+  \draw[->] (a0) -- node[pos=0.22, below] {$p$} (b1);
+  \draw[->] (a1) -- node[pos=0.22, above] {$p$} (b0);
+\end{tikzpicture}
+\end{center}
+\end{definition}
+
+\begin{example}
+Sending $11111$ over a BSC with $p = 0.05$, the probability of receiving $10101$
+is $P(10101 \mid 11111) = p^2(1-p)^3 \approx 0.0021$.
+\end{example}
+
+\begin{definition}[Maximum likelihood decoding]
+Let $C$ be a code and $\vv{x}$ a received word. The \emph{maximum likelihood
+decoding} (MLD) rule decodes $\vv{x}$ to a codeword $\vv{c}_{\vv{x}} \in C$ with
+$P(\vv{x} \mid \vv{c}_{\vv{x}}) = \max_{\vv{c} \in C} P(\vv{x} \mid \vv{c})$.
+If several codewords attain the maximum, \emph{complete} decoding picks one of
+them arbitrarily, while \emph{incomplete} decoding requests retransmission.
+\end{definition}
+\end{comment}
+
+%=======================================================================
+\subsection{Hamming Distance and Error Correction}
+%=======================================================================
+
+\begin{definition}[Hamming distance~\cite{ham50}]
+The \emph{Hamming distance} $d(\vv{x}, \vv{y})$ between two words
+$\vv{x}, \vv{y} \in A^n$ is the number of positions in which they differ:
+$d(\vv{x}, \vv{y}) = |\{ i : x_i \neq y_i \}|$.
+\end{definition}
+
+For example $d(01234, 11210) = 3$ over $\{0,1,2,3,4\}$. Writing $d(x_i, y_i) \in
+\{0,1\}$ for single symbols, we have $d(\vv{x},\vv{y}) = \sum_{i=1}^n
+d(x_i,y_i)$.
+
+%% Rework as less formal
+\begin{proposition}
+The Hamming distance is a metric on $A^n$: for all $\vv{x}, \vv{y}, \vv{z} \in
+A^n$,
+(i) $0 \leq d(\vv{x},\vv{y}) \leq n$;
+(ii) $d(\vv{x},\vv{y}) = 0 \iff \vv{x} = \vv{y}$;
+(iii) $d(\vv{x},\vv{y}) = d(\vv{y},\vv{x})$;
+(iv) $d(\vv{x},\vv{z}) \leq d(\vv{x},\vv{y}) + d(\vv{y},\vv{z})$.
+\end{proposition}
+
+% Could be removed
+\begin{definition}[Nearest neighbour decoding]
+The \emph{nearest neighbour} (or \emph{minimum distance}) decoding rule decodes
+a received word $\vv{x}$ to a codeword $\vv{c}_{\vv{x}}$ with
+$d(\vv{x}, \vv{c}_{\vv{x}}) = \min_{\vv{c} \in C} d(\vv{x}, \vv{c})$. 
+% As for MLD there is a complete and an incomplete version for handling ties.
+If several codewords are nearest, \emph{complete} decoding picks one of them arbitrarily, while \emph{incomplete} decoding requests retransmission.
+\end{definition}
+
+\begin{comment}
+\begin{theorem}
+On a BSC with crossover probability $0 < p < 1/2$, maximum likelihood decoding
+and nearest neighbour decoding coincide.
+\end{theorem}
+
+\begin{proof}
+If $d(\vv{x}, \vv{c}) = k$ then $P(\vv{x} \mid \vv{c}) = p^k(1-p)^{n-k} =: a_k$,
+and $a_k / a_{k+1} = (1-p)/p > 1$. Hence $P(\vv{x} \mid \vv{c})$ is strictly
+decreasing in $d(\vv{x}, \vv{c})$, so maximising one is minimising the other.
+\end{proof}
+\end{comment}
+
+\begin{definition}[Minimum distance]
+The \emph{minimum distance} of a code $C$ with $|C| \geq 2$ is
+\[
+  d(C) = \min\{ d(\vv{x}, \vv{y}) : \vv{x}, \vv{y} \in C,\ \vv{x} \neq \vv{y} \}.
+\]
+A code of length $n$, size $M$ and minimum distance $d$ is an
+\emph{$(n,M,d)$-code}; $n, M, d$ are its \emph{parameters}.
+\end{definition}
+
+\begin{example}\label{ex:C1C2}
+The binary code $C_1 = \{000, 011, 101, 110\}$ is a $(3,4,2)$-code and
+$C_2 = \{000000, 010101, 101010, 111111\}$ is a $(6,4,3)$-code.
+\end{example}
+
+\begin{definition}[Error detection and correction]
+Let $u, v \geq 1$. A code $C$ is
+\begin{itemize}
+  \item[(i)] \emph{$u$-error-detecting} if changing at least one and at most $u$
+    symbols of a codeword never produces another codeword;
+  \item[(ii)] \emph{$v$-error-correcting} if incomplete nearest neighbour
+    decoding recovers the sent codeword whenever at most $v$ symbols were
+    corrupted.
+\end{itemize}
+$C$ is \emph{exactly} $u$-error-detecting (resp.\ $v$-error-correcting) if it is
+$u$- but not $(u+1)$-error-detecting (resp.\ correcting).
+\end{definition}
+
+\begin{theorem}\label{thm:detect-correct}
+Let $C$ be a code. Then
+(i) $C$ is $u$-error-detecting if and only if $d(C) \geq u + 1$;
+(ii) $C$ is $v$-error-correcting if and only if $d(C) \geq 2v + 1$.
+Hence a code of minimum distance $d$ is exactly $(d-1)$-error-detecting and
+exactly $\lfloor (d-1)/2 \rfloor$-error-correcting.
+\end{theorem}
+
+% Remove?
+\begin{comment}
+\begin{proof}
+(i) is a restatement of the definition. For (ii), suppose $d(C) \geq 2v+1$, let
+$\vv{c}$ be sent and $\vv{x}$ received with $d(\vv{c},\vv{x}) \leq v$. For any
+other codeword $\vv{c}'$, the triangle inequality gives $d(\vv{x}, \vv{c}') \geq
+d(\vv{c},\vv{c}') - d(\vv{c},\vv{x}) \geq v+1$, so $\vv{c}$ is the unique nearest
+codeword. Conversely, suppose $d = d(\vv{c}_1, \vv{c}_2) = d(C) \leq 2v$. If $d
+\leq v$, then $\vv{c}_1$ can be turned into the codeword $\vv{c}_2$ by at most
+$v$ errors. Otherwise $v+1 \leq d \leq 2v$; let $\vv{x}$ agree with $\vv{c}_2$
+in $v$ of the $d$ positions where $\vv{c}_1, \vv{c}_2$ differ and with
+$\vv{c}_1$ elsewhere. Then $d(\vv{x},\vv{c}_1) = v$ but $d(\vv{x}, \vv{c}_2) =
+d - v \leq v$, so $\vv{x}$ is not decoded to $\vv{c}_1$.
+\end{proof}
+\end{comment}
+
+\begin{example}
+$C_2$ from Example~\ref{ex:C1C2} is exactly $2$-error-detecting and exactly
+$1$-error-correcting; $C_1$ is exactly $1$-error-detecting and corrects no
+errors. Note that ``exactly $v$-error-correcting'' only says that \emph{some}
+patterns of $v+1$ errors cannot be corrected, not that none can.
+\end{example}
+
+%=======================================================================
+\subsection{Finite Fields}
+%=======================================================================
+
+From now on the alphabet will be a finite field $F$. We recall the relevant facts;
+proofs can be found in any algebra textbook, e.g.~\cite{ln97}.
+
+\begin{definition}[Field, ring]
+A \emph{field} is a set $F$ with two operations $+$ and $\cdot$ such that
+$(F, +)$ is an abelian group with identity $0$, $(F^*, \cdot)$ with
+$F^* = F \setminus \{0\}$ is an abelian group with identity $1$ (the
+\emph{multiplicative group} of $F$), and $a(b + c) = ab + ac$ for all
+$a, b, c \in F$. If non-zero elements are not required to have multiplicative
+inverses we obtain a (commutative, unital) \emph{ring}.
+\end{definition}
+
+$\mathbb{Q}, \mathbb{R}, \mathbb{C}$ are fields, $\mathbb{Z}$ is only a ring,
+and $\mathbb{Z}_m = \{0, 1, \dots, m-1\}$ with arithmetic modulo $m$ is a ring.
+
+\begin{theorem}
+$\mathbb{Z}_m$ is a field if and only if $m$ is prime.
+\end{theorem}
+
+\begin{definition}[Characteristic]
+The \emph{characteristic} $\mathrm{char}\, F$ of a field $F$ is the smallest
+$p \geq 1$ with $p \cdot 1 = 1 + \dots + 1 = 0$ ($p$ terms), or $0$ if no such
+$p$ exists.
+\end{definition}
+
+\begin{theorem}
+If $F$ is a finite field, then $p = \mathrm{char}\, F$ is prime and
+$|F| = p^n$ for some $n \geq 1$.
+\end{theorem}
+
+\paragraph{Polynomial rings.} For a field $F$, the set $F[x]$ of polynomials with
+coefficients in $F$ is a ring. For $f(x) = \sum_{i=0}^n a_i x^i$ with
+$a_n \neq 0$, $\deg f = n$, and $f$ is \emph{monic} if $a_n = 1$; by convention
+$\deg 0 = -\infty$.
+
+\begin{theorem}[Division algorithm]
+Let $f, g \in F[x]$ with $f \neq 0$. There are unique $s, r \in F[x]$ with
+$g = s f + r$ and $\deg r < \deg f$. We write $g \equiv r \pmod{f}$.
+\end{theorem}
+
+We write $F[x]/(f(x))$ for the set of all remainders modulo $f$, i.e.\ all
+polynomials of degree $< \deg f$. With addition and multiplication modulo $f$ it
+is a ring, and if $|F| = q$ and $\deg f = n$ it has $q^n$ elements.
+
+\begin{definition}[Irreducible polynomial]
+A non-constant $f \in F[x]$ is \emph{reducible} over $F$ if $f = gh$ for some
+$g, h \in F[x]$ with $\deg g, \deg h < \deg f$, and \emph{irreducible}
+otherwise.
+\end{definition}
+
+% \begin{theorem}\label{thm:deg23}
+% A polynomial $f \in F[x]$ of degree $2$ or $3$ is irreducible over $F$ if and
+% only if $f(a) \neq 0$ for all $a \in F$.
+% \end{theorem}
+
+% \begin{example}
+% $f = x^3 + x + 1$ is irreducible over $\mathbb{Z}_2$ ($f(0) = f(1) = 1$) but
+% reducible over $\mathbb{Z}_3$ ($f(1) = 0$). Theorem~\ref{thm:deg23} fails for
+% degree $4$: $x^4 + 4x^2 + 1$ has no roots in $\mathbb{Z}_5$, yet equals
+% $(x^2+2x+4)(x^2+3x+4)$ in $\mathbb{Z}_5[x]$.
+% \end{example}
+
+\begin{theorem}
+Let $f \in F[x]$ be non-constant. Then $F[x]/(f(x))$ is a field if and only if
+$f$ is irreducible over $F$.
+\end{theorem}
+
+To distinguish elements of $F[x]/(f(x))$ from polynomials we write them in a
+symbol $\alpha$ instead of $x$:
+$F(\alpha) = \{a_0 + a_1 \alpha + \dots + a_{n-1}\alpha^{n-1} : a_i \in F\}$,
+computing with the rule $f(\alpha) = 0$. Thus $\alpha$ is a root of $f$.
+
+\begin{theorem}[Galois fields]
+For every prime $p$ and $n \geq 1$ there is a field with $q = p^n$ elements,
+unique up to isomorphism. It is denoted $\F_q$ (or $\mathrm{GF}(q)$), and can be
+constructed as $\mathbb{Z}_p[x]/(f(x))$ for any irreducible $f$ of degree $n$
+over $\mathbb{Z}_p$ (such $f$ always exists). In particular $\F_p = \mathbb{Z}_p$.
+\end{theorem}
+
+\begin{theorem}\label{thm:cyclic-group}
+The multiplicative group $\F_q^*$ is cyclic of order $q - 1$: there is an
+$\alpha \in \F_q^*$ with $\F_q^* = \{1, \alpha, \alpha^2, \dots, \alpha^{q-2}\}$.
+\end{theorem}
+
+\begin{definition}[Primitive element]
+An $\alpha$ as in Theorem~\ref{thm:cyclic-group} is a \emph{primitive element}
+of $\F_q$. Equivalently, $\alpha^d \neq 1$ for every proper divisor $d$ of
+$q-1$. There are $\varphi(q-1)$ primitive elements, $\varphi$ being Euler's
+function.
+\end{definition}
+
+\begin{example}\label{ex:F9}
+$x^2 + 2x + 2$ is irreducible over $\F_3$ (it has no roots), so
+$\F_9 = \F_3(\alpha) = \{a + b\alpha : a, b \in \F_3\}$ with
+$\alpha^2 = \alpha + 1$. The powers of $\alpha$ are
+\begin{center}
+\begin{tabular}{c|cccccccc}
+  \toprule
+  $j$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
+  \midrule
+  $\alpha^j$ & $1$ & $\alpha$ & $1+\alpha$ & $1+2\alpha$ & $2$ & $2\alpha$ &
+  $2+2\alpha$ & $2+\alpha$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+so $\alpha$ is primitive. Multiplication is easy in the form $\alpha^j$
+($\alpha^i \alpha^j = \alpha^{i+j \bmod 8}$), addition in the form $a + b\alpha$.
+\end{example}
+
+%=======================================================================
+\subsection{Vector Spaces over Finite Fields}
+%=======================================================================
+% Do we need this section to be this detailed? I think people are familiar with linear algebra
+
+The set $\F_q^n$ of $n$-tuples over $\F_q$ is a vector space over $\F_q$ under
+componentwise addition and scalar multiplication. Identifying the word
+$v_1 \cdots v_n$ with the vector $(v_1, \dots, v_n)$, \emph{a $q$-ary code of
+length $n$ is a non-empty subset of $\F_q^n$}.
+
+Subspaces, linear (in)dependence, the span $\langle S \rangle$ of a set $S$
+(with $\langle \emptyset \rangle = \{\vv{0}\}$), bases and dimension are defined
+exactly as over $\mathbb{R}$ and enjoy the same properties. In particular, a
+non-empty $C \subseteq \F_q^n$ is a subspace if and only if
+$\lambda\vv{x} + \mu\vv{y} \in C$ for all $\vv{x}, \vv{y} \in C$ and
+$\lambda, \mu \in \F_q$. Since every vector in a $k$-dimensional subspace has
+unique coordinates with respect to a basis, \emph{a $k$-dimensional subspace of
+$\F_q^n$ has exactly $q^k$ elements.}
+
+\begin{definition}[Scalar product, orthogonal complement]
+The \emph{scalar product} of $\vv{v}, \vv{w} \in \F_q^n$ is
+$\vv{v} \cdot \vv{w} = \sum_{i=1}^n v_i w_i \in \F_q$. The vectors are
+\emph{orthogonal} if $\vv{v} \cdot \vv{w} = 0$. The \emph{orthogonal
+complement} of $S \subseteq \F_q^n$ is
+$S^\perp = \{\vv{v} \in \F_q^n : \vv{v} \cdot \vv{s} = 0 \text{ for all }
+\vv{s} \in S\}$.
+\end{definition}
+
+The scalar product is bilinear, symmetric and non-degenerate
+($\vv{u} \cdot \vv{v} = 0$ for all $\vv{u}$ implies $\vv{v} = \vv{0}$). Unlike in
+$\mathbb{R}^n$, a non-zero vector may be orthogonal to itself: in $\F_5^2$,
+$(3,4) \cdot (3,4) = 9 + 16 = 0$.
+
+\begin{theorem}\label{thm:dim-perp}
+For every $S \subseteq \F_q^n$, $S^\perp$ is a subspace,
+$\langle S \rangle^\perp = S^\perp$, and
+$\dim \langle S \rangle + \dim S^\perp = n$.
+\end{theorem}
+
+\begin{proof}
+Let $\vv{v}_1, \dots, \vv{v}_k$ be a basis of $\langle S \rangle$ and $A$ the
+$k \times n$ matrix with rows $\vv{v}_i$. Then $\vv{u} \in S^\perp$ iff
+$A\vv{u}^T = \vv{0}$, so $S^\perp$ is the null space of $A$. As $A$ has rank $k$,
+the rank--nullity theorem gives $\dim S^\perp = n - k$.
+\end{proof}
+
+%=======================================================================
+\subsection{Linear Codes}
+%=======================================================================
+
+\begin{definition}[Linear code]
+A \emph{linear code} of length $n$ over $\F_q$ is a subspace $C \subseteq
+\F_q^n$. If $\dim C = k$ we call $C$ an \emph{$[n,k]$-code}, and an
+\emph{$[n,k,d]$-code} if moreover $d(C) = d$. The \emph{dual code} of $C$ is
+$C^\perp$.
+\end{definition}
+
+Square brackets always indicate a linear code: an $[n,k,d]$-code over $\F_q$ is
+an $(n, q^k, d)$-code, and its rate is $k/n$.
+
+\begin{example}
+The binary codes $C_1$ and $C_2$ of Example~\ref{ex:C1C2} are linear, and so is
+the ternary code $\{000, 121, 212\}$. The ternary code
+$\{0000, 1010, 0202, 1212\}$ is not linear, since $1010 + 1010 = 2020$ is not a
+codeword.
+\end{example}
+
+\begin{theorem}\label{thm:dual}
+Let $C$ be an $[n,k]$-code over $\F_q$. Then
+(i) $|C| = q^k$;
+(ii) $C^\perp$ is an $[n, n-k]$-code;
+(iii) $(C^\perp)^\perp = C$.
+\end{theorem}
+
+\begin{proof}
+(i) and (ii) follow from the facts of the previous subsection. For (iii),
+clearly $C \subseteq (C^\perp)^\perp$, and both have dimension $k$ by (ii).
+\end{proof}
+
+\begin{definition}[Self-orthogonal and self-dual codes]
+A linear code $C$ is \emph{self-orthogonal} if $C \subseteq C^\perp$ and
+\emph{self-dual} if $C = C^\perp$.
+\end{definition}
+
+By Theorem~\ref{thm:dual}, a self-orthogonal code has $k \leq n/2$, and a
+self-dual code has $n$ even and $k = n/2$. For instance $\{0000, 0101, 1010,
+1111\} \subseteq \F_2^4$ is self-dual.
+
+\paragraph{Weight and distance.}
+
+\begin{definition}[Hamming weight]
+The \emph{weight} $\wt(\vv{x})$ of $\vv{x} \in \F_q^n$ is the number of non-zero
+coordinates of $\vv{x}$, i.e.\ $\wt(\vv{x}) = d(\vv{x}, \vv{0})$. The
+\emph{minimum weight} of a code $C$ is
+$\wt(C) = \min\{\wt(\vv{c}) : \vv{c} \in C, \vv{c} \neq \vv{0}\}$.
+\end{definition}
+
+\begin{lemma}
+For all $\vv{x}, \vv{y} \in \F_q^n$: $d(\vv{x}, \vv{y}) = \wt(\vv{x} - \vv{y})$
+and $\wt(\vv{x}) - \wt(\vv{y}) \leq \wt(\vv{x} + \vv{y}) \leq \wt(\vv{x}) +
+\wt(\vv{y})$. If $q$ is even, $d(\vv{x}, \vv{y}) = \wt(\vv{x} + \vv{y})$.
+\end{lemma}
+
+\begin{theorem}\label{thm:d-wt}
+If $C$ is a linear code, then $d(C) = \wt(C)$.
+\end{theorem}
+
+\begin{proof}
+If $d(\vv{x},\vv{y}) = d(C)$ with $\vv{x} \neq \vv{y}$, then $\vv{x} - \vv{y}
+\in C \setminus \{\vv{0}\}$, so $d(C) = \wt(\vv{x} - \vv{y}) \geq \wt(C)$.
+Conversely, if $\wt(\vv{x}) = \wt(C)$, then $\wt(C) = d(\vv{x}, \vv{0}) \geq
+d(C)$ since $\vv{0} \in C$.
+\end{proof}
+
+So for a linear code one has to inspect $q^k - 1$ weights instead of all
+pairwise distances. Linearity is needed: the non-linear binary code
+$\{000, 011, 110, 111\}$ has $\wt(C) = 2$ but $d(C) = 1$.
+
+\paragraph{Generator and parity-check matrices.}
+
+\begin{definition}[Generator and parity-check matrix]
+Let $C$ be an $[n,k]$-code. A \emph{generator matrix} of $C$ is a $k \times n$
+matrix $G$ whose rows form a basis of $C$. A \emph{parity-check matrix} of $C$ is
+an $(n-k) \times n$ matrix $H$ that is a generator matrix of $C^\perp$.
+\end{definition}
+
+\begin{lemma}\label{lem:GH}
+Let $C$ be an $[n,k]$-code with generator matrix $G$ and parity-check matrix
+$H$. Then
+\[
+  C = \{\vv{u}G : \vv{u} \in \F_q^k\} = \{\vv{v} \in \F_q^n : \vv{v}H^T =
+  \vv{0}\}.
+\]
+Moreover, an $(n-k) \times n$ matrix $H'$ is a parity-check matrix of $C$ if and
+only if its rows are linearly independent and $GH'^T = O$.
+\end{lemma}
+
+\begin{proof}
+The first equality is the definition of a basis. The second is
+$C = (C^\perp)^\perp$: $\vv{v}H^T = \vv{0}$ says that $\vv{v}$ is orthogonal to
+every row of $H$, i.e.\ to all of $C^\perp$. For the last claim, $GH'^T = O$
+says that the rows of $H'$ lie in $C^\perp$; being $n - k = \dim C^\perp$
+independent vectors, they form a basis of $C^\perp$.
+\end{proof}
+
+Thus $C$ is both the \emph{image} of $\vv{u} \mapsto \vv{u}G$ and the
+\emph{kernel} of $\vv{v} \mapsto \vv{v}H^T$. The parity-check matrix also
+determines the minimum distance:
+
+\begin{theorem}\label{thm:dist-H}
+Let $C$ be a linear code with parity-check matrix $H$. Then $d(C) \geq d$ if and
+only if every $d-1$ columns of $H$ are linearly independent. Consequently,
+$d(C)$ is the smallest number $d$ such that $H$ has $d$ linearly dependent
+columns.
+\end{theorem}
+
+\begin{proof}
+If $\vv{h}_1, \dots, \vv{h}_n$ are the columns of $H$, then
+$\vv{c}H^T = \sum_i c_i \vv{h}_i^T$. Hence a codeword of weight $w > 0$ is
+exactly a vanishing non-trivial linear combination of $w$ columns of $H$. Now
+apply Theorem~\ref{thm:d-wt}.
+\end{proof}
+
+\begin{example}
+Let $C$ be the binary code with parity-check matrix
+\[
+  H = \begin{pmatrix}
+    1&0&0&1&0&1\\ 1&1&0&0&1&1\\ 0&1&1&1&0&1\\ 0&0&1&0&1&0
+  \end{pmatrix}.
+\]
+The columns are distinct and non-zero, so any two are independent over $\F_2$
+and $d(C) \geq 3$. Since $\vv{h}_2 + \vv{h}_3 + \vv{h}_5 = \vv{0}$, $d(C) = 3$.
+\end{example}
+
+\paragraph{Standard form and equivalence.}
+
+\begin{definition}[Standard form]
+A generator matrix of the form $G = (I_k \mid X)$, and a parity-check matrix of
+the form $H = (Y \mid I_{n-k})$, are said to be in \emph{standard form}.
+\end{definition}
+
+\begin{theorem}\label{thm:std-form}
+If $G = (I_k \mid X)$ is a generator matrix of an $[n,k]$-code $C$, then
+$H = (-X^T \mid I_{n-k})$ is a parity-check matrix of $C$.
+\end{theorem}
+
+\begin{proof}
+The rows of $H$ are independent, and $HG^T = -X^T I_k + I_{n-k} X^T = O$; apply
+Lemma~\ref{lem:GH}.
+\end{proof}
+
+\begin{example}
+Over $\F_5$,
+\[
+  G = \begin{pmatrix} 1&0&0&2&4\\ 0&1&0&3&2\\ 0&0&1&0&1 \end{pmatrix}
+  \quad\text{gives}\quad
+  H = \begin{pmatrix} 3&2&0&1&0\\ 1&3&4&0&1 \end{pmatrix}.
+\]
+\end{example}
+
+Not every linear code has a generator matrix in standard form (e.g.\ the binary
+code $\{000, 001, 100, 101\}$ does not), but this can always be arranged up to
+equivalence.
+
+\begin{definition}[Equivalent codes]
+Two codes of length $n$ over $\F_q$ are \emph{equivalent} if one is obtained from
+the other by a combination of (i) applying a fixed permutation to the
+coordinates of every codeword, and (ii) multiplying a fixed coordinate of every
+codeword by a fixed non-zero scalar.
+\end{definition}
+
+Both operations preserve Hamming distances, so equivalent codes have the same
+parameters.
+
+\begin{theorem}
+Every linear code is equivalent to a linear code with a generator matrix in
+standard form.
+\end{theorem}
+
+\begin{proof}\label{thm:equiv}
+Bring any generator matrix to reduced row echelon form by elementary row
+operations (which do not change the code) using an invertible matrix $U$, then permute the columns so that the
+pivot columns come first using a permutation matrix $P$. In other words forming the product 
+\[ UGP = [ I_k \quad X ] \] brings $G$ into systematic form.
+\end{proof}
+
+The same procedure gives an algorithm that, from any spanning set $S$ of $C$,
+computes a generator matrix of $C$ (the non-zero rows of the reduced row echelon form of the matrix
+with rows $S$) and, via Theorem~\ref{thm:std-form} and the inverse column
+permutation, a parity-check matrix of $C$.
+
+%=======================================================================
+\subsection{Bounds on Codes}
+%=======================================================================
+
+A good $(n, M, d)$-code has small $n$ (fast transmission), large $M$ (many
+messages) and large $d$ (many correctable errors), but these requirements
+conflict. Besides the rate $R(C) = \frac1n \log_q M$ we use the \emph{relative
+minimum distance} $\delta(C) = (d-1)/n$ to quantify the ``goodness'' of a given code.\footnote{Many authors define
+$\delta(C) = d/n$; the choice $(d-1)/n$ gives cleaner formulas, e.g.\ for MDS
+codes below.} For example, the binary repetition code $\{0\cdots0, 1\cdots1\}$
+is an $[n, 1, n]$-code with $R \to 0$ and $\delta \to 1$ as $n \to \infty$,
+while the Hamming codes of Section~\ref{sec:hamming} have $R \to 1$ and
+$\delta \to 0$.
+
+\begin{definition}[$A_q(n,d)$, $B_q(n,d)$, optimal codes]
+For an alphabet of size $q$,
+\begin{align*}
+  A_q(n,d) &= \max\{M : \text{there is a $q$-ary } (n,M,d)\text{-code}\},\\
+  B_q(n,d) &= \max\{q^k : \text{there is an } [n,k,d]\text{-code over } \F_q\}
+  \quad (q \text{ a prime power}).
+\end{align*}
+An $(n,M,d)$-code with $M = A_q(n,d)$ is called \emph{optimal}.
+\end{definition}
+
+Determining $A_q(n,d)$ is the \emph{main coding theory problem}; no general
+formula is known, so one proves upper and lower bounds. Trivially
+$B_q(n,d) \leq A_q(n,d) \leq q^n$; moreover $A_q(n,1) = B_q(n,1) = q^n$
+(take $C = \F_q^n$) and $A_q(n,n) = B_q(n,n) = q$ (codewords must differ in every
+coordinate, in particular in the first; the repetition code
+$\{(a, \dots, a) : a \in \F_q\}$ attains this).
+
+\paragraph{Extended and punctured codes.}
+
+\begin{definition}[Extension, puncturing]
+The \emph{extended code} of $C \subseteq \F_q^n$ is
+$\overline{C} = \{(c_1, \dots, c_n, -\sum_{i=1}^n c_i) : \vv{c} \in C\}$. A
+\emph{punctured code} $C'$ is obtained by deleting the same coordinate from
+every codeword of $C$.
+\end{definition}
+
+\begin{theorem}\label{thm:ext-punct}
+Let $C$ be an $(n,M,d)$-code over $\F_q$.
+\begin{itemize}
+  \item[(i)] $\overline{C}$ is an $(n+1, M, d')$-code with $d' \in \{d, d+1\}$.
+    If $C$ is linear with parity-check matrix $H$, then $\overline{C}$ is linear
+    with parity-check matrix
+    $\overline{H} = \begin{pmatrix} H & \vv{0}^T \\ 1 \cdots 1 & 1
+    \end{pmatrix}$.
+  \item[(ii)] If $d \geq 2$ and $C$ is punctured in a coordinate where two
+    codewords at distance $d$ differ, then $C'$ is an $(n-1, M, d-1)$-code,
+    linear whenever $C$ is.
+\end{itemize}
+\end{theorem}
+
+For binary words, $d(\vv{x}, \vv{y}) = \wt(\vv{x}) + \wt(\vv{y}) - 2\wt(\vv{x}
+\star \vv{y})$, where $\vv{x} \star \vv{y} = (x_1y_1, \dots, x_ny_n)$. All words
+of a binary extended code have even weight, so all distances in it are even.
+Combining this with Theorem~\ref{thm:ext-punct} yields:
+
+\begin{theorem}
+If $d$ is odd, then $A_2(n+1, d+1) = A_2(n,d)$ and $B_2(n+1,d+1) = B_2(n,d)$.
+\end{theorem}
+
+For instance $A_2(3,2) = A_2(2,1) = 4$, attained by the extension
+$\{000, 011, 101, 110\}$ of $\F_2^2$.
+
+\paragraph{Spheres.}
+
+\begin{definition}[Sphere]
+The \emph{sphere} (Hamming ball) of radius $r$ centred at $\vv{u} \in \F_q^n$ is
+$S(\vv{u}, r) = \{\vv{v} \in \F_q^n : d(\vv{u}, \vv{v}) \leq r\}$. Its size
+$V_q^n(r) = |S(\vv{u}, r)|$ does not depend on $\vv{u}$ and is called its
+\emph{volume}.
+\end{definition}
+
+\begin{lemma}
+For $0 \leq r \leq n$,
+$V_q^n(r) = \sum_{i=0}^r \binom{n}{i}(q-1)^i$.
+\end{lemma}
+
+\begin{proof}
+A word at distance exactly $i$ from $\vv{u}$ is determined by the $i$ positions
+where it differs ($\binom{n}{i}$ choices) and the new symbols there ($q - 1$
+choices each).
+\end{proof}
+
+\paragraph{Lower bounds.}
+
+\begin{theorem}[Sphere-covering bound~\cite{gil52}]
+For $1 \leq d \leq n$, \quad $A_q(n,d) \geq q^n / V_q^n(d-1)$.
+\end{theorem}
+
+\begin{proof}
+Let $C$ be an optimal $(n,M,d)$-code. Every $\vv{x} \in \F_q^n$ lies within
+distance $d-1$ of some codeword, otherwise $C \cup \{\vv{x}\}$ would be a larger
+$(n, M+1, d)$-code. So the $M$ spheres of radius $d-1$ around codewords cover
+$\F_q^n$, giving $q^n \leq M \cdot V_q^n(d-1)$.
+\end{proof}
+
+\begin{theorem}[Gilbert--Varshamov (GV) bound~\cite{gil52,var57}]\label{thm:gv}
+Let $2 \leq d \leq n$ and $1 \leq k \leq n$. If
+\[
+  \sum_{i=0}^{d-2} \binom{n-1}{i}(q-1)^i < q^{n-k},
+\]
+then there exists an $[n,k]$-code $C$ over $\F_q$ with $d(C) \geq d$.
+\end{theorem}
+
+% \begin{proof}[Proof sketch]
+% By Theorem~\ref{thm:dist-H} it suffices to build an $(n-k) \times n$ matrix $H$
+% any $d-1$ columns of which are linearly independent: then
+% $\{\vv{c} : \vv{c}H^T = \vv{0}\}$ has dimension $\geq k$ and minimum distance
+% $\geq d$, and any $k$-dimensional subspace of it works. Choose the columns
+% greedily: $\vv{h}_1 \neq \vv{0}$, and $\vv{h}_j$ outside every linear combination
+% of at most $d-2$ of $\vv{h}_1, \dots, \vv{h}_{j-1}$. There are at most
+% $\sum_{i=0}^{d-2} \binom{j-1}{i}(q-1)^i$ such combinations, which by hypothesis
+% is less than $|\F_q^{n-k}|$, so a choice always exists.
+% \end{proof}
+
+Unlike most bounds, Gilbert--Varshamov is a \emph{sufficient} condition for
+existence. For instance, a ternary $[5,2,3]$-code exists, since
+$\sum_{i=0}^{1}\binom{4}{i}2^i = 9 < 27$.
+
+\paragraph{Upper bounds.}
+
+\begin{theorem}[Hamming (sphere-packing) bound~\cite{ham50}]
+For $1 \leq d \leq n$, \quad
+$A_q(n,d) \leq q^n / V_q^n\big(\lfloor (d-1)/2 \rfloor\big)$.
+\end{theorem}
+
+\begin{proof}
+Let $e = \lfloor (d-1)/2 \rfloor$. Since $d \geq 2e + 1$, the spheres of radius
+$e$ around distinct codewords are disjoint (triangle inequality), so
+$M \cdot V_q^n(e) \leq q^n$.
+\end{proof}
+
+\begin{definition}[Perfect code]
+A code is \emph{perfect} if it attains the Hamming bound, i.e.\ the spheres of
+radius $\lfloor (d-1)/2 \rfloor$ around the codewords partition $\F_q^n$.
+\end{definition}
+
+In a perfect code every word has a unique nearest codeword, so incomplete
+decoding never requests retransmission. (``Perfect'' does not mean ``best'':
+there are codes with far better error-correcting capability.)
+
+\begin{example}
+Does a binary $[10, 5, 5]$-code exist? Gilbert--Varshamov is inconclusive, since
+$\sum_{i=0}^{3}\binom{9}{i} = 130 \not< 2^5$. The Hamming bound gives
+$M \leq 2^{10}/V_2^{10}(2) = 1024/56 \approx 18.3$, so a linear code has
+$k \leq 4$: no such code exists.
+\end{example}
+
+\begin{theorem}[Singleton bound~\cite{sin64}]
+For $1 \leq d \leq n$, $A_q(n,d) \leq q^{n-d+1}$. In particular every
+$[n,k,d]$-code satisfies $k + d \leq n + 1$.
+\end{theorem}
+
+\begin{proof}
+Delete the same $d-1$ coordinates from every codeword of an $(n,M,d)$-code.
+Distinct codewords stay distinct, so $M \leq q^{n-d+1}$.
+\end{proof}
+
+\begin{definition}[MDS code]
+An $[n,k,d]$-code with $k + d = n + 1$ (equivalently $R(C) + \delta(C) = 1$) is a
+\emph{maximum distance separable} (MDS) code.
+\end{definition}
+
+\begin{theorem}
+Let $C$ be an $[n,k]$-code with generator matrix $G$ and parity-check matrix
+$H$. The following are equivalent:
+(i) $C$ is MDS;
+(ii) every $n-k$ columns of $H$ are linearly independent;
+(iii) every $k$ columns of $G$ are linearly independent;
+(iv) $C^\perp$ is MDS.
+\end{theorem}
+
+\begin{comment}
+\begin{proof}
+(i)$\iff$(ii) is Theorem~\ref{thm:dist-H} with $d - 1 = n - k$, and
+(iii)$\iff$(iv) is the same statement for $C^\perp$, which has parity-check
+matrix $G$. By $(C^\perp)^\perp = C$ it remains to show (ii)$\Rightarrow$(iv).
+If $d(C^\perp) \leq k$, some non-zero $\vv{c} = \vv{\lambda} H \in C^\perp$
+vanishes on $n - k$ coordinates. The corresponding $n-k$ columns of $H$ form an
+invertible matrix $H'$ by (ii), and $\vv{\lambda}H' = \vv{0}$ forces
+$\vv{\lambda} = \vv{0}$, a contradiction. So $d(C^\perp) \geq k + 1$, with
+equality by the Singleton bound.
+\end{proof}
+\end{comment}
+
+The \emph{trivial} MDS codes are $\F_q^n$ ($[n,n,1]$), the repetition code
+($[n,1,n]$) and its dual ($[n,n-1,2]$), together with codes equivalent to them;
+Reed--Solomon codes~\cite{rs60} are a classical non-trivial family. For binary codes the
+Singleton bound is weak: for $n = 6$, $d = 3$ it gives $M \leq 16$, whereas the
+Hamming bound gives $M \leq 9$.
+
+% \begin{theorem}[Plotkin bound~\cite{plo60}]
+% Let $r = 1 - q^{-1}$ and $d > rn$. Then
+% $A_q(n,d) \leq \left\lfloor \frac{d}{d - rn} \right\rfloor$.
+% \end{theorem}
+
+% \begin{proof}
+% Let $C$ be an $(n,M,d)$-code and $T = \sum_{\vv{c}, \vv{c}' \in C}
+% d(\vv{c}, \vv{c}')$. Each of the $M(M-1)$ ordered pairs of distinct codewords
+% contributes at least $d$, so $T \geq M(M-1)d$. On the other hand, if $n_{i,a}$
+% is the number of codewords with $c_i = a$, then $\sum_a n_{i,a} = M$ and
+% \[
+%   T = \sum_{i=1}^n \sum_{a \in \F_q} n_{i,a}(M - n_{i,a})
+%     = nM^2 - \sum_{i=1}^n \sum_{a \in \F_q} n_{i,a}^2
+%     \leq nM^2 - n\frac{M^2}{q} = rnM^2,
+% \]
+% by Cauchy--Schwarz ($M^2 = (\sum_a 1 \cdot n_{i,a})^2 \leq q \sum_a n_{i,a}^2$).
+% Hence $M(M-1)d \leq rnM^2$, i.e.\ $M(d - rn) \leq d$.
+% \end{proof}
+
+% \begin{theorem}[Plotkin bound, binary case~\cite{plo60}]
+% (i) If $d$ is even and $n < 2d$, then
+% $A_2(n,d) \leq 2\left\lfloor \frac{d}{2d - n} \right\rfloor$, and
+% $A_2(2d, d) \leq 4d$.
+% (ii) If $d$ is odd and $n < 2d + 1$, then
+% $A_2(n,d) \leq 2\left\lfloor \frac{d+1}{2d + 1 - n} \right\rfloor$, and
+% $A_2(2d+1, d) \leq 4(d+1)$.
+% \end{theorem}
+
+% \begin{example}
+% For binary codes with $n = 8$, $d = 5$: the Hamming bound gives
+% $M \leq \lfloor 256/37 \rfloor = 6$, the general Plotkin bound
+% $M \leq \lfloor 5/(5 - 4) \rfloor = 5$, and the binary Plotkin bound
+% $M \leq 2\lfloor 6/3 \rfloor = 4$. The latter is attained by the linear code
+% $\{00000000, 11111000, 00011111, 11100111\}$, so $A_2(8,5) = 4$.
+% \end{example}
+
+% The last bound applies to linear codes only. The \emph{support} of a codeword
+% is $\Supp(\vv{c}) = \{i : c_i \neq 0\}$, and the \emph{residual code}
+% $\Res(C, \vv{c})$ is obtained by puncturing $C$ in all coordinates of
+% $\Supp(\vv{c})$.
+
+% \begin{lemma}
+% If $C$ is an $[n,k,d]$-code over $\F_q$ and $\wt(\vv{c}) = d$, then
+% $\Res(C,\vv{c})$ is an $[n-d, k-1, d']$-code with $d' \geq \lceil d/q \rceil$.
+% \end{lemma}
+
+% \begin{theorem}[Griesmer bound~\cite{gri60}]
+% Every $[n,k,d]$-code over $\F_q$ with $k \geq 1$ satisfies
+% $n \geq \sum_{i=0}^{k-1} \lceil d / q^i \rceil$.
+% \end{theorem}
+
+% \begin{proof}
+% Induction on $k$; the case $k = 1$ reads $n \geq d$. For $k > 1$, apply the
+% induction hypothesis to $\Res(C, \vv{c})$ with $\wt(\vv{c}) = d$:
+% $n - d \geq \sum_{i=0}^{k-2}\lceil d'/q^i \rceil \geq \sum_{i=0}^{k-2}\lceil
+% d/q^{i+1} \rceil$.
+% \end{proof}
+
+% For example, a ternary $[n, 6, 5]$-code needs
+% $n \geq 5 + 2 + 1 + 1 + 1 + 1 = 11$; the ternary Golay code below attains this.
+% The bounds of this subsection are summarised below.
+
+There are many more bounds on $A_q(n,d)$. We summarise some of them in the table below.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{lll}
+  \toprule
+  bound & statement & applies to \\
+  \midrule
+  Sphere-covering & $A_q(n,d) \geq q^n / V_q^n(d-1)$ & all codes (lower) \\
+  Gilbert--Varshamov & $\sum_{i=0}^{d-2}\binom{n-1}{i}(q-1)^i < q^{n-k}
+    \Rightarrow \exists\, [n,k,\geq d]$ & linear codes (lower) \\
+  Hamming & $A_q(n,d) \leq q^n / V_q^n(\lfloor (d-1)/2 \rfloor)$ & all codes
+    (upper) \\
+  Singleton & $A_q(n,d) \leq q^{n-d+1}$ & all codes (upper) \\
+  Plotkin & $A_q(n,d) \leq \lfloor d/(d - rn) \rfloor$, \ $d > rn$ & all codes
+    (upper) \\
+  Griesmer & $n \geq \sum_{i=0}^{k-1}\lceil d/q^i \rceil$ & linear codes
+    (upper) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+

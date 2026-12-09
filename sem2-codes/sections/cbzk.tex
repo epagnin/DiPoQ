@@ -1,0 +1,169 @@
+\section{Code-Based Zero Knowledge and Signatures}\label{sec:cbzk}
+Digital signature schemes are an important cryptographic primitive. They are usually constructed using one of two paradigms: hash-and-sign and Fiat-Shamir. The hash-and-sign paradigm makes use of a hash function and a public-key encryption scheme to construct a digital signature. The properties of available code-based cryptosystems unfortunately make them unsuitable for use in this paradigm \cite{sendrier_code-based_2017}. Therefore, most digital signature candidates from codes use the Fiat-Shamir paradigm, which turns a Zero-Knowledge (ZK) protocol into a signature scheme.
+
+Hence, this section focuses on describing some zero-knowledge protocols based on codes. We begin by describing Stern's seminal protocol, describe a modern variant called AGS, and finish by discussing the NIST signature candidate Syndrome Decoding in the Head (SDitH).
+
+\subsection{Stern's Protocol}
+The seminal scheme for code-based zero-knowledge protocols is Stern's protocol \cite{stern_new_1994}. Since many later schemes build on the same skeleton and the scheme is easy to understand, we give it here, in the form given in \cite{overbeck_code-based_2009}, as a soft start to code-based zero knowledge.
+
+\begin{figure}[h!]
+\centering
+\begin{minipage}{\linewidth}
+\raggedright
+\textbf{System parameters:} $n,k,w \in \mathbb{N}_+$ and $\Hpub \in \F_2^{(n-k)\times n}$ and a commitment scheme $\Com$\\
+\textbf{Public key:} $\vv{e} \Hpub^\top = \vv{s} \in \F_2^{n-k}$\\
+\textbf{Private key:} $\vv{e} \in \F_2^{n}$ of weight $w$
+\end{minipage}
+
+\medskip
+\pseudocode{%
+\textbf{Prover} \< \< \textbf{Verifier} \\[0.5ex][\hline]
+\< \< \\[-0.5\baselineskip]
+\vv{y} \sample \F_2^{n},\ \sigma \sample S_n \< \< \\
+c_1 \gets \Com(\sigma, \vv{y} \Hpub^\top) \< \< \\
+c_2 \gets \Com(\vv{y}\sigma) \< \< \\
+c_3 \gets \Com((\vv{y}+\vv{e})\sigma) \< \< \\
+\< \sendmessageright*[2.5cm]{c_1, c_2, c_3} \< \\
+\< \< b \sample \{0,1,2\} \\
+\< \sendmessageleft*[2.5cm]{b} \< \\
+\pcif b = 0: \text{ reveal } c_2, \sigma \< \< \\
+\pcif b = 1: \text{ reveal } c_3, \sigma \< \< \\
+\pcif b = 2: \text{ reveal } c_2, c_3 \< \< \\
+\< \sendmessageright*[2.5cm]{\text{openings}} \< \\
+\< \< \pcif b = 0: \text{ check } c_1, c_2 \\\
+\< \< \pcif b = 1: \text{ check } c_1, c_3 \text{ with} \\
+\< \< \quad \vv{y} \Hpub^\top = (\vv{y}+\vv{e}) \Hpub^\top + \vv{s} \\
+\< \< \pcif b = 2: \text{ check } c_2, c_3 \text{ and } \wt(\vv{e}\sigma) = w
+}
+\caption{Stern's identification scheme}
+\label{alg:stern}
+\end{figure}
+
+The protocol is given in Figure~\ref{alg:stern}. The main public parameter is a $(n-k) \times n$ matrix $\Hpub$ with random entries in $\F_2$. This agreed on beforehand by all users. Since $\Hpub$ is random, it is can be seen as a parity check matrix for an $(n,k)$-linear code with asymptotically good minimum distance given by the GV bound. The private key is selected as a codeword $\vv e$ such that the weight $\wt(\vv e) = w$ is low, around the GV bound. The public key is the syndrome $\Hpub \vv e^\top$.
+
+The protocol is a three-message protocol. In the first message, the prover randomly samples a random word $\vv y$ and a random permutation $\sigma$ from the symmetric group $S_n$ (\textit{i.e.} the group of permutations). It then commits to the secret, random value and permutation. In Stern's paper, this simply amounts to hashing the values. The Verifier selects a challenge $b$, the Prover revals a commitment or permutation depending on $b$. The Verifier performs checks based on $b$.
+
+It is evident that the security of the protocol relies on SD for $\vv s$, since the protocol reveals $H e^\top$. A major drawback of this protocol is that it is weak in terms of knowledge soundness: an adversary can cheat the Prover without knowing $\vv e$ with 2/3 probability, so the protocol must be run multiple rounds. Still, it is a neat construction since the hardness depends only on SD in the random oracle model.
+
+\subsection{The Aguilar-Gabroit-Schrek Protocol}
+The Stern protocol is a neat construction with good hardness guarantees. However, it suffers from two major drawbacks: weak knowledge soundness and high communication cost. Both of these make it unsuitable for use in the Fiat-Shamir transformation to construct a digital signature. As such, there have been many attempts to reduce communication complexity and the number of rounds needed to acheive the desired level of soundness. We highlight a scheme due to Aguilar, Gabroit and Schrek \cite{aguilar_new_2011}, often referred to as the AGS scheme.
+
+\begin{figure}[h!]
+\centering
+\begin{minipage}{\linewidth}
+\raggedright
+\textbf{System parameters:} $n,k,w \in \mathbb{N}_+$, a quasi-cyclic $\Gpub \in \F_2^{k\times n}$ and a commitment scheme $\Com$\\
+\textbf{Public key:} $\vv{c} = \vv{m}\Gpub + \vv{e} \in \F_2^{n}$\\
+\textbf{Private key:} $\vv{m} \in \F_2^{k}$ and $\vv{e} \in \F_2^{n}$ of weight $w$
+\end{minipage}
+
+\medskip
+\pseudocode{%
+\textbf{Prover} \< \< \textbf{Verifier} \\[0.5ex][\hline]
+\< \< \\[-0.5\baselineskip]
+\vv{u} \sample \F_2^{k},\ \sigma \sample S_n \< \< \\
+c_0 \gets \Com(\sigma) \< \< \\
+c_1 \gets \Com\big(\sigma(\vv{u}\Gpub)\big) \< \< \\
+\< \sendmessageright*[1.3cm]{c_0,\, c_1} \< \\
+\< \< z \sample \{1,\dots,k\} \\
+\< \sendmessageleft*[1.3cm]{z} \< \\
+c_2 \gets \Com\big(\sigma(\vv{u}\Gpub + \Rot_z^{k}(\vv{e}))\big) \< \< \\
+\< \sendmessageright*[1.3cm]{c_2} \< \\
+\< \< b \sample \{0,1\} \\
+\< \sendmessageleft*[1.3cm]{b} \< \\
+\pcif b = 0: r \gets \big(\sigma,\ \vv{u} + \Rot_z^{k}(\vv{m})\big) \< \< \\
+\pcif b = 1: r \gets \big(\sigma(\vv{u}\Gpub),\sigma(\Rot_z^{k}(\vv{e}))\big) \< \< \\
+\< \sendmessageright*[1.3cm]{r} \< \\
+\< \< \pcif b = 0: \text{ accept if } c_0 = \Com(\sigma) \text{ and} \\
+\< \< \quad c_2 = \Com\big(\sigma\big((\vv{u} + \Rot_z^{k}(\vv{m}))\Gpub + \Rot_z^{k}(\vv{c})\big)\big) \\
+\< \< \pcif b = 1: \text{ accept if } \wt\big(\sigma(\Rot_z^{k}(\vv{e}))\big) = w, \\
+\< \< \quad c_1 = \Com\big(\sigma(\vv{u}\Gpub)\big) \text{ and} \\
+\< \< \quad c_2 = \Com\big(\sigma(\vv{u}\Gpub) + \sigma(\Rot_z^{k}(\vv{e}))\big)
+}
+\caption{The AGS identification scheme}
+\label{alg:ags}
+\end{figure}
+
+The AGS scheme is presented in Figure~\ref{alg:ags}. The scheme uses quasi-cyclic codes instead of fully random codes, we thus have to define a block-wise rotation operator. For a vector $x \in F_2^{jk}$ of the form 
+\[ \vv x = (x_1^1, \ldots, x_k^1, \ldots, x_1^j, \ldots, x_k^j) \]
+that consists of $j$ blocks with $k$ entries in each block, we define the rotation operator
+\[ \Rot_i^k (\vv x) = \left( x_{1-i \mod k}^1, \ldots, x_{k-i \mod k}^1, \ldots, x_{1-i \mod k}^j, \ldots x_{k-i \mod k}^j \right), \]
+that shifts $\vv x$ cyclically within each block.
+
+Instead of a parity-check matrix, the public parameters comprise a generator matrix $\Gpub$ for a quasi-cyclic code. The private key is a message $\vv m$ and an error $\vv e$ of weight $w$, while the public key is an erroneous codeword $\vv c$. One round of the protocol involves five messages. Similarly to Figure~\ref{alg:stern}, a random message $\vv u$ and a random permutation $\sigma$, which are then committed to. The Verifier then samples a $z$ using which the Prover constructs a new commitment $c_2$ using $z$ as the rotation and sends to the Verifier. In a second challenge, the Verifier samples a bit $b$, which the Prover uses to select what to send to the Verifer.
+
+The protocol reduces the cheating probability to 1/2 by increasing the challenge space to $2k$ possible challenges, which in turn reduces the number of rounds needed to acheive the desired level of security. The larger challenge space is constructed through the circulant structure of the code. In addition, the authors suggest a general compression mechanism which reduces the number of hashes that need to be sent from three (as is shown in the protocol) to two. These improvements reduce the total communication cost by 40\% \cite{aguilar_new_2011} compared to previous Stern-type protocols.
+
+
+\subsection{A New Approach: SDitH}
+At the time of writing, no Stern-type scheme has acheived a cheating probability (soundness error) lower than 1/2. More recently, however, there has emerged zero-knowledge protocols for the SD problem based on the Multi-Party Computation in the Head (MPCitH) paradigm, that instead acheives an arbitrary soundness error of $1/N$ at the cost of more computations. One such scheme is Syndrome Decoding in the Head (SDitH) proposed in 2022 \cite{feneuil_syndrome_2022}. A Fiat-Shamir-based digital signature scheme from SDitH was submitted to the NIST call for additional digital signature schemes. An improved version remains in the third round. We describe the original version that uses MPCitH techniques for simplicity; the NIST submission moved to VOLEitH to reduce the signature size.
+
+The goal in SDitH is to prove knowledge of a codeword $\vv x$ such that $\vv y = \vv x \Hpub^\top$. While the equation $\vv y = \vv x \Hpub^\top$ comes for free, the part that is hard to prove is $\wt(\vv x) \leq w$. Thus, the main contribution of SDitH is an efficient way to prove this weight constraint. SDitH achieves this by proving an equality $x_i v_i = 0 \; \forall i$, \textit{i.e.} that all coordinates of the product are zero. The vector $\vv v$ consists of evaluations of a polynomial $Q$ of degree $w$. Since $\vv v$ has at most $w$ zero coordinates by construction, proof of this relation implies that $\vv x$ has at most $w$ non-zero coordinates, meaning that $\wt(\vv x) \leq w$. For greater flexibility, the authors split the constraint on $\vv x$ into a constraint over each of $d$ chunks of $\vv x$ and construct the scheme to support this. For ease of exposition, we only discuss $d = 1$, \textit{i.e.} where there is one constraint on all of $\vv x$.
+
+\begin{figure}[h!]
+\centering
+\footnotesize
+\begin{minipage}{\linewidth}
+\raggedright
+\textbf{System parameters:} $n,k,w,N,t \in \mathbb{N}_+$; fields $\Fsd \subseteq \Fpoly \subseteq \Fpts$ with $|\Fpoly| \ge n$;
+distinct $\gamma_1,\dots,\gamma_n \in \Fpoly$; $F(X) = \prod_{\ell=1}^{n}(X-\gamma_\ell)$;
+Lagrange basis $L_\ell(X) = \prod_{\ell' \neq \ell} \frac{X-\gamma_{\ell'}}{\gamma_\ell-\gamma_{\ell'}}$;
+a commitment scheme $\Com$ and a hash function $\Hash$\\
+\textbf{Public key:} $\Hpub = (\mathsf{H}' \mid \mathsf{I}_{n-k}) \in \Fsd^{(n-k)\times n}$ and $\vv{y} = \vv{x}{\Hpub}^{\top} \in \Fsd^{\,n-k}$\\
+\textbf{Private key:} $\vv{x} = (\vv{x}_A \mid \vv{x}_B) \in \Fsd^{\,n}$ with $\wt(\vv{x}) \le w$
+\end{minipage}
+
+\medskip
+\pseudocode[codesize=\footnotesize,jot=-2pt]{%
+\textbf{Prover} \< \< \textbf{Verifier} \\[0.5ex][\hline]
+\< \< \\[-0.5\baselineskip]
+\pccomment{Witness polynomials} \< \< \\
+E \subseteq [n],\ |E| = w,\ \mathrm{supp}(\vv{x}) \subseteq E \< \< \\
+Q(X) \gets \textstyle\prod_{\ell \in E}(X-\gamma_\ell) \< \< \\
+S(X) \gets \textstyle\sum_{\ell=1}^{n} x_\ell L_\ell(X) \< \< \\
+P(X) \gets S(X)\,Q(X) / F(X) \< \< \\
+\pccomment{Inputs of the $N$ parties} \< \< \\
+\text{sample } N\text{-sharings } \sh{\vv{x}_A}, \sh{Q}, \sh{P} \< \< \\
+a_j, b_j \sample \Fpts,\ c_j \gets a_j b_j,\ \ j \in [t] \< \< \\
+\text{sample } N\text{-sharings } \sh{a_j}, \sh{b_j}, \sh{c_j} \< \< \\
+\mathsf{state}_i \gets \big(\sh{\vv{x}_A}_i, \sh{Q}_i, \sh{P}_i, (\sh{a_j}_i, \sh{b_j}_i, \sh{c_j}_i)_{j}\big) \< \< \\
+\mathsf{com}_i \gets \Com(\mathsf{state}_i; \rho_i),\ \ i \in [N] \< \< \\
+h \gets \Hash(\mathsf{com}_1, \dots, \mathsf{com}_N) \< \sendmessageright*[1.2cm]{h} \< \\
+\< \sendmessageleft*[1.2cm]{(r_j, \varepsilon_j)_{j}} \< r_j, \varepsilon_j \sample \Fpts,\ j \in [t] \\
+\pccomment{Simulate the MPC protocol} \< \< \\
+\sh{\vv{x}_B} \gets \vv{y} - \sh{\vv{x}_A}\mathsf{H}'^\top \< \< \\
+\sh{\vv{x}} \gets (\sh{\vv{x}_A} \mid \sh{\vv{x}_B}) \< \< \\
+\pcfor j \in [t] \pcdo \< \< \\
+\pcind \sh{S(r_j)} \gets \textstyle\sum_{\ell} \sh{x_\ell}\, L_\ell(r_j) \< \< \\
+\pcind \sh{Q(r_j)} \gets \sh{Q}(r_j) + r_j^{\,w} \< \< \\
+\pcind \sh{P(r_j)} \gets \sh{P}(r_j) \< \< \\
+\pcind \sh{\alpha_j} \gets \varepsilon_j \sh{Q(r_j)} + \sh{a_j} \< \< \\
+\pcind \sh{\beta_j} \gets \sh{S(r_j)} + \sh{b_j} \< \< \\
+\pcind \text{open } \sh{\alpha_j}, \sh{\beta_j} \text{ to get } \alpha_j, \beta_j \< \< \\
+\pcind \sh{v_j} \gets \varepsilon_j F(r_j) \sh{P(r_j)} - \sh{c_j} 
++ \alpha_j \sh{b_j} + \beta_j \sh{a_j} - \alpha_j\beta_j \< \< \\
+h' \gets \Hash\big((\sh{\alpha_j}, \sh{\beta_j}, \sh{v_j})_{j\in[t]}\big) \< \sendmessageright*[1.2cm]{h'} \< \\
+\< \sendmessageleft*[1.2cm]{i^*} \< i^* \sample [N] \\
+\mathsf{rsp} \gets \big((\mathsf{state}_i, \rho_i)_{i \neq i^*}, \mathsf{com}_{i^*}, (\sh{\alpha_j}_{i^*}, \sh{\beta_j}_{i^*})_{j}\big) \< \sendmessageright*[1.2cm]{\mathsf{rsp}} \< \\
+\< \< \pcfor i \neq i^*: \mathsf{com}_i \gets \Com(\mathsf{state}_i; \rho_i) \\
+\< \< \text{check } h = \Hash(\mathsf{com}_1, \dots, \mathsf{com}_N) \\
+\< \< \text{rerun parties } i \neq i^* \text{ to get} \\
+\< \< \quad \sh{\alpha_j}_i, \sh{\beta_j}_i, \sh{v_j}_i,\ j \in [t] \\
+\< \< \sh{v_j}_{i^*} \gets -\textstyle\sum_{i \neq i^*} \sh{v_j}_i \\
+\< \< \text{check } h' = \Hash\big((\sh{\alpha_j}, \sh{\beta_j}, \sh{v_j})_{j}\big)
+}
+\caption{The SD-in-the-Head zero-knowledge protocol (standard case $d=1$)}
+\label{alg:sdith}
+\end{figure}
+
+The scheme is found in Figure~\ref{alg:sdith}. In practice, proving $x_i v_i = 0$ is acheived by interpolating $\vv{x}$ into a polynomial $S$ with $S(\gamma_\ell) = x_\ell$ using the Lagrange basis. The polynomial $Q$ of degree $w$ is monic and is chosen so that it vanishes on the support of $\vv{x}$. Then $S \cdot Q$ vanishes on every $\gamma_\ell$, so it is divisible by $F = \prod_{\ell}(X - \gamma_\ell)$. If $Q \cdot S = P \cdot F$ holds for a monic $Q$ of degree $w$, then
+$x_\ell \neq 0$ only at roots of $Q$, hence $\wt(\vv{x}) \le w$. Thus, the prover provides the quotient $P = SQ/F$ as part of the witness, to show that $Q \cdot S = P \cdot F$. This needs only be checked at a few random points $r_j$. It is assumed that $\Hpub$ is in standard form $\Hpub = (\mathsf{H}' \mid \mathsf{I}_{n-k})$, so that
+$\vv{y} = \vv{x}_A \mathsf{H}'^\top + \vv{x}_B$. Then $\vv{x}_B$ is determined by $\vv{x}_A$ and $\vv{y}$, and only $\vv{x}_A$ needs to be sent.
+
+Once the polynomials have been built, the prover splits $\vv{x}_A$, $Q$ and $P$ into $N$ additive shares, one per party of a simulated MPC protocol, together with $t$ random multiplication triples $(\sh{a_j}, \sh{b_j}, \sh{c_j})$ with $c_j = a_j b_j$. The prover commits to each party's state and sends a hash $h$ of the commitments. The verifier replies with random evaluation points $r_j$ and random coefficients $\varepsilon_j$. The parties recompute their shares of $\vv{x}$ and locally evaluate $\sh{S(r_j)}$, $\sh{Q(r_j)}$ and $\sh{P(r_j)}$, which is allowed by linearity of the evaluation. Each multiplication triple is sacrificed to check $S(r_j) \cdot Q(r_j) = F(r_j) \cdot P(r_j)$. The parties
+open and use $\alpha_j$ and $\beta_j$ and compute shares of a value $v_j$, which is $0$ if the relation holds. The prover sends a hash $h'$ of all shares to the verifier. The verifier then picks a party $i^* \sample [N]$ that will not be revealed, and the prover opens the states and commitment randomness of all other parties, together with $\mathsf{com}_{i^*}$ and the shares $\sh{\alpha_j}_{i^*}$, $\sh{\beta_j}_{i^*}$ of party $i^*$. This allows the verifier to recompute the
+commitments and check $h$, rerun the $N-1$ opened parties, set $\sh{v_j}_{i^*} = -\textstyle\sum_{i \neq i^*} \sh{v_j}_i$ so that $v_j$ is forced to $0$, and check $h'$. If both hashes match, then with high probability
+the committed MPC run was accepting, and thus $Q \cdot S = P \cdot F$. 
+% A cheating prover succeeds only by corrupting the one party that ends up hidden (probability $1/N$) or through a false positive of the polynomial check (probability $p$), giving a soundness error of $\frac{1}{N} + p - \frac{p}{N}$.
+
+Using Fiat-Shamir, this protocol is transformed into a digital signature scheme, which boasts small key sizes and small key signatures. In particular, it is one of the best code-based schemes in the metric ``signature size + public key size'' \cite{sdith}.
