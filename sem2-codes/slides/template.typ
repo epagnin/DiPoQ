@@ -176,23 +176,26 @@
 )
 
 // Solid coloured box with white text (pudding's protocol-phase boxes).
-#let phase(body, color: box-teal) = box(
-  fill: color, inset: (x: 8pt, y: 5pt), radius: 2pt,
+#let phase(body, color: box-teal, inset: (x: 8pt, y: 5pt)) = box(
+  fill: color, inset: inset, radius: 2pt,
   text(fill: white, size: 13pt, weight: "medium", body),
 )
 
 // Two-party protocol figure: rows are (prover, arrow, verifier) triples.
 // Non-empty prover cells are drawn as teal boxes, verifier cells as lilac.
-#let proto(p: "Prover", v: "Verifier", ..rows) = {
+// `start: n` reveals the figure row by row: row 1 at step n, row 2 at step n + 1, …
+// `arrow-width` is the width of the middle column (use to-v/to-p of the same width).
+#let proto(p: "Prover", v: "Verifier", start: none, arrow-width: 8em, row-gutter: 0.5em, ..rows) = {
   let cells = rows.pos().enumerate().map(((i, c)) => {
     let empty = c == [] or c == none or c == ""
-    if empty { [] }
-    else if calc.rem(i, 3) == 0 { phase(c, color: box-teal) }
-    else if calc.rem(i, 3) == 2 { phase(c, color: box-lilac) }
-    else { c }
+    let cell = if empty { [] }
+      else if calc.rem(i, 3) == 0 { phase(align(left, c), color: box-teal, inset: (x: 10pt, y: 8pt)) }
+      else if calc.rem(i, 3) == 2 { phase(align(left, c), color: box-lilac, inset: (x: 10pt, y: 8pt)) }
+      else { c }
+    if start == none or empty { cell } else { anim(at: start + calc.quo(i, 3), cell) }
   })
   align(center, grid(
-    columns: (auto, 8em, auto), column-gutter: 1.2em, row-gutter: 0.5em,
+    columns: (auto, arrow-width, auto), column-gutter: 1.2em, row-gutter: row-gutter,
     align: (right + horizon, center + horizon, left + horizon),
     text(size: 13pt, fill: muted, p), [], text(size: 13pt, fill: muted, v),
     ..cells,
