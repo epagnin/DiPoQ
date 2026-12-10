@@ -10,6 +10,7 @@
 )
 
 #include "intro.typ"
+#include "sd.typ"
 #include "examples.typ"
 #include "enc.typ"
 #include "zk.typ"
