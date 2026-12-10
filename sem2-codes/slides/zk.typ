@@ -1,3 +1,5 @@
 #import "template.typ": *
 
-#section-slide([Code-based Zero Knowledge])
+= Code-based zero knowledge
+
+== Stern's protocol

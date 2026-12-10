@@ -1,7 +1,24 @@
-// Slide template matching the look of pudding.key (Chalmers purple theme).
-// Compile:            typst compile slides.typ
-// With speaker notes: typst compile slides.typ --input notes=true
-// Live preview:       typst watch slides.typ
+// Chalmers purple theme (the look of pudding.key) for typstage.
+//
+// Compile:
+//   typst compile slides.typ slides.html --format html --features html   // animated talk
+//   typst compile slides.typ                                             // PDF, one page per slide
+//   typst compile slides.typ --input steps=true                          // PDF, one page per reveal step
+//   typst compile slides.typ --input handout=3                           // handout, 3 slides per page
+//   typst watch   slides.typ slides.html --format html --features html   // live preview on :3000
+//
+// In your slide files:  `= Title` is a section slide, `== Title` a slide.
+// Reveals: #pause (top level of a slide only), anim[…], stagger[…], alternatives(…).
+// Two columns: side-by-side(left, right); split: (1fr, 1fr) for equal widths, align: top to top-align.
+
+#import "@preview/typstage:0.3.0": *
+#import "@preview/typstage:0.3.0" as typstage  // everything else: typstage.<name>
+
+// Re-exported so slide files only need `#import "template.typ": *`.
+#let (pause, anim, stagger, alternatives, tiles, morph, pin, cue, build, scene,
+      side-by-side, statement, fit, invert, speaker-note, info, contents, bleed, video, embed) = (
+      pause, anim, stagger, alternatives, tiles, morph, pin, cue, build, scene,
+      side-by-side, statement, fit, invert, speaker-note, info, contents, bleed, video, embed)
 
 // Palette sampled from pudding.pdf
 #let purple = rgb("#6746EB")      // header band, slide titles
@@ -20,48 +37,10 @@
 #let accent = purple
 #let accent2 = box-red
 
-#let show-notes = sys.inputs.at("notes", default: "false") == "true"
-
 #let margin-x = 42pt
 #let band-h = 32pt
-
-// Filled in by `deck` so every slide header can show the talk title.
-#let header-title = state("header-title", "")
-
-#let deck(title: "", short-title: none, author: "", body) = {
-  set document(title: title, author: author)
-  set page(
-    paper: "presentation-16-9",
-    margin: (x: margin-x, top: band-h + 22pt, bottom: 28pt),
-    footer: context {
-      let n = counter(page).get().first()
-      if n > 1 {
-        set text(size: 7pt, fill: muted)
-        align(right, str(n))
-      }
-    },
-    footer-descent: 40%,
-  )
-  set text(size: 17pt, fill: black, font: ("Helvetica Neue", "Helvetica", "Arial"))
-  show math.equation: set text(font: ("STIX Two Math", "New Computer Modern Math"))
-  set par(leading: 0.6em)
-  set list(marker: ([•], [•], [–]), indent: 0.4em, body-indent: 0.5em, spacing: 0.75em)
-  set enum(indent: 0.4em, spacing: 0.75em)
-  set table(stroke: 0.6pt + box-teal)
-  // Footnotes: small grey notes at the bottom of the slide, styled like the reference line.
-  // (Helvetica Neue has no superscript digits, so draw the marker as a scaled-down number.)
-  set super(typographic: false, size: 0.6em, baseline: -0.5em)
-  set footnote.entry(separator: none, clearance: 0.5em, gap: 0.3em, indent: 0pt)
-  show footnote.entry: set text(size: 9.5pt, fill: muted)
-  header-title.update(if short-title != none { short-title } else { title })
-  body
-}
-
-// Purple band across the top with the talk title, as in pudding.
-#let band = context place(top + left, block(
-  width: 100%, height: band-h, fill: purple, inset: (x: margin-x),
-  align(horizon, text(size: 9.5pt, weight: "bold", fill: white, header-title.get())),
-))
+#let body-font = ("Helvetica Neue", "Helvetica", "Arial")
+#let math-fonts = ("STIX Two Math", "New Computer Modern Math")
 
 // Grey + teal underline below slide titles.
 #let title-rule = stack(
@@ -70,75 +49,119 @@
   rect(width: 68pt, height: 3pt, fill: teal, stroke: none),
 )
 
-// A regular content slide.
-#let slide(title: none, body) = page(background: band)[
-  #counter(footnote).update(0) // footnotes restart at 1 on every slide
-  #if title != none {
-    block(below: 12pt, text(size: 25pt, weight: "bold", fill: purple, title))
-    block(below: 20pt, title-rule)
-  }
-  #body
-]
+// ---- Theme ---------------------------------------------------------------------
 
-// Title slide: beige band, big purple title, logos, date.
-#let title-slide(
-  title: "",
-  subtitle: none,
-  name: "Emil Babayev & Adrian Perez Keilty",
+// Purple band with the talk title, then the slide title with its two-colour rule.
+#let cct-header(short-title) = (t, title, geo, s) => {
+  let k = geo.scale
+  place(top + left, block(
+    width: geo.width, height: band-h * k, fill: purple, inset: (x: margin-x * k),
+    align(horizon, text(size: 9.5pt * k, weight: "bold", fill: white,
+      if short-title != none { short-title } else { context info().title })),
+  ))
+  place(top + left, dx: margin-x * k, dy: (band-h + 20pt) * k, block(width: geo.width - 2 * margin-x * k, {
+    block(above: 0pt, below: 12pt * k, title)
+    block(above: 0pt, below: 0pt, scale(k * 100%, origin: top + left, reflow: true, title-rule))
+  }))
+}
+
+// Small grey slide number, bottom right.
+#let cct-footer(t, d, geo) = place(bottom + right, dx: -margin-x * geo.scale, dy: -12pt * geo.scale,
+  text(size: 7pt * geo.scale, fill: muted, str(d.slide.number)))
+
+// Deep-purple slide with centred white text.
+#let cct-section(t, s, geo) = {
+  place(top + left, rect(width: geo.width, height: geo.height, fill: deep-purple, stroke: none))
+  place(center + horizon, block(width: geo.width - 4 * margin-x * geo.scale,
+    align(center, text(size: 26pt * geo.scale, fill: white, font: body-font, s.title))))
+}
+
+// Title slide: beige band, big purple title, name/affiliation, logos, date.
+// Built by `cct-theme` so it can carry the things typstage's title slide doesn't know about.
+#let cct-title-slide(affiliation, authors, venue, logo, logo2) = (t, s, geo) => {
+  let k = geo.scale
+  set text(font: body-font, fill: black)
+  place(top + left, rect(width: geo.width, height: 51% * geo.height, fill: beige, stroke: none))
+  place(top + left, dx: 16pt * k, dy: 421pt * k, line(length: 810pt * k, stroke: 1pt * k + black))
+  place(top + left, dx: margin-x * k, block(width: 760pt * k, height: 226pt * k, align(bottom)[
+    #text(size: 40pt * k, weight: "bold", fill: purple, s.title)
+    #if s.subtitle not in (none, []) { v(-6pt * k); text(size: 17pt * k, fill: purple.darken(15%), s.subtitle) }
+  ]))
+  place(top + left, dx: margin-x * k, dy: 252pt * k, block(width: 520pt * k)[
+    #text(size: 18pt * k, s.author)
+    #v(-4pt * k)
+    #text(size: 13.5pt * k, affiliation)
+    #if authors != none { v(2pt * k); text(size: 12pt * k, fill: muted, authors) }
+    #if venue != none { v(-2pt * k); text(size: 12pt * k, fill: muted, venue) }
+  ])
+  if logo != none { place(top + right, dx: (-margin-x + 10pt) * k, dy: 356pt * k, image(logo, width: 190pt * k)) }
+  let date = if s.date == none { datetime.today() } else { s.date }
+  place(top + left, dx: margin-x * k, dy: 448pt * k, text(size: 11pt * k, weight: "bold",
+    if type(date) == datetime { date.display("[day padding:none] [month repr:long] [year]") } else { date }))
+  if logo2 != none { place(top + right, dx: (-margin-x + 10pt) * k, dy: 428pt * k, image(logo2, height: 40pt * k)) }
+}
+
+#let cct-theme(
+  short-title: none,
   affiliation: [Chalmers CryptoTeam • Department of Computer Science and Engineering],
-  authors: none, // optional line of co-authors / "joint work with"
+  authors: none,
   venue: none,
-  date: datetime.today().display("[day padding:none] [month repr:long] [year]"),
   logo: "CCT-logo.svg",
   logo2: "CCT-logo.svg",
-) = page(
-  margin: 0pt,
-  footer: none,
-  background: {
-    place(top + left, rect(width: 100%, height: 51%, fill: beige, stroke: none))
-    place(top + left, dx: 16pt, dy: 421pt, line(length: 810pt, stroke: 1pt + black))
-  },
-)[
-  // Title, bottom-aligned inside the beige band
-  #place(top + left, dx: margin-x, block(width: 760pt, height: 226pt, align(bottom)[
-    #text(size: 40pt, weight: "bold", fill: purple, title)
-    #if subtitle != none { v(-6pt); text(size: 17pt, fill: purple.darken(15%), subtitle) }
-  ]))
-  // Name, affiliation, co-authors
-  #place(top + left, dx: margin-x, dy: 252pt, block(width: 520pt)[
-    #text(size: 18pt, name)
-    #v(-4pt)
-    #text(size: 13.5pt, affiliation)
-    #if authors != none { v(2pt); text(size: 12pt, fill: muted, authors) }
-    #if venue != none { v(-2pt); text(size: 12pt, fill: muted, venue) }
-  ])
-  #if logo != none { place(top + right, dx: -margin-x + 10pt, dy: 356pt, image(logo, width: 190pt)) }
-  #place(top + left, dx: margin-x, dy: 448pt, text(size: 11pt, weight: "bold", date))
-  #if logo2 != none { place(top + right, dx: -margin-x + 10pt, dy: 428pt, image(logo2, height: 40pt)) }
-]
+) = theme(
+  paper: white, ink: black, strong: deep-purple, accent: purple, muted: muted,
+  surface: white, border: luma(84%),
+  font: body-font, math-font: math-fonts,
+  size: 17pt, title-size: 25pt, weight: "bold",
+  title-fill: p => purple,
+  header: cct-header(short-title),
+  band-height: 101pt, head-gap: 0pt, // where the body starts
+  footer: cct-footer,
+  progress: "none",
+  title-slide: cct-title-slide(affiliation, authors, venue, logo, logo2),
+  section: cct-section,
+)
 
-// Deep-purple slide with centred white text (parts, questions, takeaways).
-#let section-slide(title, subtitle: none, body: none) = page(
-  fill: deep-purple,
-  footer: context {
-    set text(size: 7pt, fill: white)
-    align(right, str(counter(page).get().first()))
-  },
-)[
-  #set text(fill: white)
-  #set align(center + horizon)
-  #text(size: 26pt, title)
-  #if subtitle != none { v(0.3em); text(size: 20pt, style: "italic", subtitle) }
-  #if body != none { v(0.8em); body }
-]
-
-// Hidden unless compiled with --input notes=true.
-#let notes(body) = if show-notes {
-  place(bottom, dy: 0.2cm, block(
-    width: 100%, fill: rgb("#fff8dc"), stroke: 0.5pt + luma(180), inset: 8pt, radius: 3pt,
-    text(size: 10pt, fill: black, [*Notes:* ] + body),
-  ))
+// Typography that must also reach animated pieces (typstage sets those in a frame of their own).
+#let cct-style(it) = {
+  set par(leading: 0.6em)
+  set list(marker: ([•], [•], [–]), indent: 0.4em, body-indent: 0.5em, spacing: 0.75em)
+  set enum(indent: 0.4em, spacing: 0.75em)
+  set table(stroke: 0.6pt + box-teal)
+  // Helvetica Neue has no superscript digits, so draw footnote markers as scaled-down numbers.
+  set super(typographic: false, size: 0.6em, baseline: -0.5em)
+  it
 }
+
+// Drop-in replacement for the old `deck`: also makes the title slide from these arguments.
+#let deck(
+  title: [], subtitle: [], short-title: none, author: [], date: none,
+  affiliation: [Chalmers CryptoTeam • Department of Computer Science and Engineering],
+  authors: none, venue: none, logo: "CCT-logo.svg", logo2: "CCT-logo.svg",
+  ..args, body,
+) = {
+  // Label rules have to come before `presentation` to reach header, footer and moving pieces.
+  show label("ts-slide-notes"): set text(size: 9.5pt, fill: muted)
+  let handout = sys.inputs.at("handout", default: none)
+  show: presentation.with(
+    title: title, subtitle: subtitle, author: author, date: date,
+    theme: cct-theme(short-title: short-title, affiliation: affiliation, authors: authors, venue: venue, logo: logo, logo2: logo2),
+    margin: (x: margin-x, top: 32pt, bottom: 28pt),
+    style: cct-style,
+    transition: "none",
+    pages: if sys.inputs.at("steps", default: "false") == "true" { "step" } else { "slide" },
+    handout: if handout == none { false } else { int(handout) },
+    ..args,
+  )
+  body
+}
+
+// Speaker notes: shown in the speaker view (press `n` in the browser) and beside the slide in the handout.
+#let notes = speaker-note
+
+// ---- Building blocks (unchanged) -----------------------------------------------
+// `card` and `callout` below are your own and replace typstage's versions of the same name.
+// typstage's are still there as `typstage.card` / `typstage.callout`.
 
 // Dashed box marking something you still need to add (image, diagram, old slide).
 #let placeholder(body, height: auto) = block(
@@ -156,10 +179,6 @@
 #let phase(body, color: box-teal) = box(
   fill: color, inset: (x: 8pt, y: 5pt), radius: 2pt,
   text(fill: white, size: 13pt, weight: "medium", body),
-)
-
-#let cols(..items, gutter: 2em) = grid(
-  columns: (1fr,) * items.pos().len(), gutter: gutter, ..items,
 )
 
 // Two-party protocol figure: rows are (prover, arrow, verifier) triples.

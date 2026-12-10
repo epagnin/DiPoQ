@@ -1,3 +1,3 @@
 #import "template.typ": *
 
-#section-slide([Code-based Encryption])
+= Code-based Encryption
