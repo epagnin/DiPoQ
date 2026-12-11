@@ -48,7 +48,7 @@
   ]
 ]))
 
-== The Aguilar–Gaborit–Schrek Protocol
+== The Aguilar-Gaborit-Schrek Protocol
 #let Com = math.sans("Com")
 #let GG = $upright(sans(G))$             // generator matrix
 #let vb(x) = math.upright(x)  // upright bold vectors
@@ -69,7 +69,7 @@
     #h(1em) $c_1 = Com(sigma(vb(u) GG))$ and \
     #h(1em) $c_2 = Com(sigma(vb(u) GG) + sigma(rot(e)))$
   ],
-)
+)#speaker-note[$u$ is a random mask for $m$. ]
 
 == A New Hope: Return of the SDitH
 #side-by-side(
@@ -79,7 +79,7 @@
       - Based on MPCitH: $N$ is the number of parties.
       - The sacrifice is computation complexity.
       - $y = x H^top$ is easy to prove, the difficult part is $"wt"(x) <= w$.
-      - Prove this using polynomials:
+      - Prove $x_i v_i = 0$ using polynomials:
         - Construct $v$ by evaluating a polynomial $Q$ of degree $w$.
         - $v$ has at most $w$ zero coordinates, so $x$ has at most $w$ non-zero coordinates.
     ]

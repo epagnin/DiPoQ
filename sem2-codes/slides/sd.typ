@@ -6,9 +6,9 @@
  #side-by-side(
     stagger(start: 1)[
       - SD believed to be hard on average, shown NP-complete.
-      - Has held up against decades of cryptanalysis.
       - Equivalent to general decoding: finding the closest codeword given a word.
       - Decision variant exists: distinguish $(H, e H^top)$, where $e$ is uniformly random and $"wt"(e) = u$, from $(H, s')$ with $s'$ uniformly random.
+      - Has held up against decades of cryptanalysis.
     ],
     [
       #phase([Definition: Syndrome Decoding Problem (SD)]) \
@@ -18,8 +18,8 @@
 
 == Information Set Decoding
 #stagger(start: 1)[
-- The most popular algorithm for solving SD (and thus setting parameters) uses _information sets_: sets of indices which completely define a linear code.
-- Still has exponential complexity $2^(e n)$, where $e approx 0.1$.
+- The most popular algorithm for solving SD (and thus setting parameters) uses _information sets_: sets of indices of $G$ which completely define a linear code.#speaker-note[I.e. the columns of $G$ that are linearly independent]
+- Still has exponential complexity $2^(c n)$, where $c approx 0.1$.
 ]
 
 #align(center, block(width: 60%, align(left)[
@@ -27,7 +27,7 @@
   #stagger[
   + Pick a random *information set* $I$.
   + Use Gaussian elimination to put $H$ in *systematic form* on the complement $I^C$.
-  + *Guess* the error on $I$: try every $x$ with $"wt"(x) <= p$.
+  + *Guess* the error on $I$: iterate through $e_I = x in bb(F)^k$ with $"wt"(x) <= p$.#speaker-note[We iterate through all parts $x$ on the information set that have wt lt p, and hope that there is some that also satisfies wt e lt u.]
   + *Solve* for the rest: the error on $I^C$ is then fixed, $e_(I^C) = s' - x A^T$.
   + If $"wt"(e) <= u$, *output* $e$. Otherwise, go back to step 1 with a new $I$.
   ]
