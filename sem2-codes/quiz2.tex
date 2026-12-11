@@ -1,0 +1,238 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\Ham}{\operatorname{Ham}}
+\newcommand{\RM}{\operatorname{RM}}
+
+\setlist[enumerate,2]{label=(\alph*)}
+
+\title{Code-Based Cryptography: Quiz}
+\author{Emil Babayev \& Adrian Perez Keilty}
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+This quiz goes with the report \emph{Code-Based Cryptography}. It has ten
+multiple-choice questions, two for each main section of the report. Each
+question says whether it has \textbf{one} correct answer, asks you to
+\textbf{select all} correct options, or asks whether each statement is
+\textbf{true or false}. You can answer every question from the report. The
+solutions, with the section where each answer is found, are at the end. Please keep track of your own progress and use the solutions to correct after the seminar.
+
+\subsection*{Part A: Preliminaries}
+
+\begin{enumerate}
+\item Which of the following codes are linear? \emph{(Select all that apply.)}
+  \begin{enumerate}
+  \item The binary code $\{000, 011, 110, 111\}$.
+  \item The binary code $\{0000, 0101, 1010, 1111\}$.
+  \item The ternary code $\{000, 121, 212\}$.
+  \item The ternary code $\{0000, 1010, 0202, 1212\}$.
+  \end{enumerate}
+
+\item True or false?
+  \begin{enumerate}
+  \item A code with minimum distance $d$ is exactly
+        $\lfloor (d-1)/2 \rfloor$-error-correcting.
+  \item $\Z_m$ is a field for every integer $m \geq 2$.
+  \item For a linear code with parity-check matrix $H$, the minimum distance
+        is the smallest number of linearly dependent columns of $H$.
+  \item Every linear code has a generator matrix in standard form
+        $(I_k \mid X)$.
+  \item In $\F_q^n$ a non-zero vector can be orthogonal to itself.
+  \end{enumerate}
+\end{enumerate}
+
+\subsection*{Part B: Examples of Codes}
+
+\begin{enumerate}[resume]
+\item Recall that an $[n,k,d]$-code is MDS if $k + d = n + 1$. Which of the
+  following codes are MDS? \emph{(Select all that apply.)}
+  \begin{enumerate}
+  \item The binary Hamming code $\Ham(3,2)$, a $[7,4,3]$-code.
+  \item The Reed--Solomon $[7,5,3]$-code over $\F_8$.
+  \item The binary Golay code $G_{23}$, a $[23,12,7]$-code.
+  \item The shortened Reed--Solomon $[46,16,31]$-code over $\F_{256}$ used in HQC-1.
+  \end{enumerate}
+
+\item True or false?
+  \begin{enumerate}
+  \item The cyclic codes of length $n$ over $\F_q$ are in bijection with the
+        monic divisors of $x^n - 1$ in $\F_q[x]$.
+  \item The binary Hamming codes are (equivalent to) cyclic codes.
+  \item A Reed--Solomon code over $\F_q$ can have length larger than $q$.
+  \item If a code is LDPC, then every parity-check matrix of it is sparse.
+  \item Every non-trivial perfect code over $\F_q$ has the parameters of a
+        Hamming code or of one of the Golay codes $G_{23}$, $G_{11}$.
+  \end{enumerate}
+\end{enumerate}
+
+\subsection*{Part C: The Hardness of Code-Based Cryptography}
+
+\begin{enumerate}[resume]
+\item Let $C$ be an $[n,k]$-code over $\F_q$ with parity-check matrix $H$. Two
+  words $u, v \in \F_q^n$ have the same syndrome if and only if
+  \emph{(one answer)}
+  \begin{enumerate}
+  \item $u = v$.
+  \item $u - v \in C$, i.e.\ $u$ and $v$ lie in the same coset of $C$.
+  \item $\wt(u) = \wt(v)$.
+  \item $u$ and $v$ are both codewords of $C^\perp$.
+  \end{enumerate}
+
+\item In information set decoding (Algorithm~1), what is the role of the
+  parameter $p$? \emph{(One answer.)}
+  \begin{enumerate}
+  \item It is the weight bound $u$ of the error that is being looked for.
+  \item It bounds the number of non-zero error entries tried on the
+        information set, and so balances the cost of each iteration
+        against its probability of success.
+  \item It is the size $k$ of the information set.
+  \item It is the number of information sets tried before the algorithm
+        gives up.
+  \end{enumerate}
+\end{enumerate}
+
+\subsection*{Part D: Encryption from Codes}
+
+\begin{enumerate}[resume]
+\item True or false?
+  \begin{enumerate}
+  \item Decryption in McEliece with binary Goppa codes never fails.
+  \item The plain McEliece scheme is IND-CPA secure.
+  \item HQC hides its efficiently decodable code $C$ from the attacker.
+  \item At the lowest security level, BIKE has a smaller public key than HQC.
+  \item McEliece's original parameters $n = 1024$, $k = 524$, $t = 50$ are
+        still unbroken in practice.
+  \end{enumerate}
+
+\item Why did NIST select HQC rather than BIKE for standardisation?
+  \emph{(One answer.)}
+  \begin{enumerate}
+  \item BIKE was broken by a key-recovery attack during the fourth round.
+  \item BIKE has larger public keys and ciphertexts than HQC.
+  \item NIST considered the analysis of BIKE's decryption failure rate less
+        mature than that of HQC.
+  \item BIKE is slower than HQC in key generation, encapsulation and
+        decapsulation.
+  \end{enumerate}
+\end{enumerate}
+
+\subsection*{Part E: Code-Based Zero Knowledge and Signatures}
+
+\begin{enumerate}[resume]
+\item What does the Aguilar--Gaborit--Schrek (AGS) protocol improve compared
+  with Stern's protocol? \emph{(One answer.)}
+  \begin{enumerate}
+  \item It lowers the cheating probability of one round from $2/3$ to $1/2$,
+        by using the circulant structure of a quasi-cyclic code to enlarge
+        the challenge space.
+  \item It achieves a soundness error of $1/N$ by simulating $N$ parties.
+  \item It removes the need for commitments.
+  \item It replaces the syndrome decoding problem by a lattice problem.
+  \end{enumerate}
+
+\item In SDitH, the prover shows that it knows $x$ with $y = xH^\top$ and
+  $\wt(x) \leq w$. Which part of this statement is the hard one to prove,
+  and the main contribution of SDitH? \emph{(One answer.)}
+  \begin{enumerate}
+  \item The equation $y = xH^\top$.
+  \item The weight constraint $\wt(x) \leq w$.
+  \item That $H$ is in standard form.
+  \item That the commitments to the parties' states were computed honestly.
+  \end{enumerate}
+\end{enumerate}
+
+\newpage
+\section*{Solutions}
+
+\subsection*{Part A}
+\begin{enumerate}
+\item \textbf{(b) and (c).} (a) is not linear, since $011 + 110 = 101$ is not a
+  codeword (Section~2.5, Weight and distance). (b) is the self-dual code given
+  after Definition~12. (c) is linear and (d) is not, since
+  $1010 + 1010 = 2020 \notin C$ (Example~5).
+
+\item (a) \textbf{True} (Theorem~1).
+  (b) \textbf{False}: $\Z_m$ is a field if and only if $m$ is prime (Theorem~2).
+  (c) \textbf{True} (Theorem~11).
+  (d) \textbf{False}: the binary code $\{000, 001, 100, 101\}$ has no
+      generator matrix in standard form. Every linear code is only
+      \emph{equivalent} to one that has (Theorem~13).
+  (e) \textbf{True}: in $\F_5^2$, $(3,4)\cdot(3,4) = 9 + 16 = 0$ (Section~2.4).
+\end{enumerate}
+
+\subsection*{Part B}
+\begin{enumerate}[resume]
+\item \textbf{(b) and (d).} For (b), $5 + 3 = 8 = n + 1$: every Reed--Solomon
+  code is MDS (Theorem~31, Example~13). For (d), $16 + 31 = 47 = n + 1$:
+  shortened RS codes are still MDS (Section~3.4). (a) has $4 + 3 = 7 < 8$ and
+  (c) has $12 + 7 = 19 < 24$.
+
+\item (a) \textbf{True} (Theorem~29).
+  (b) \textbf{True} (Example~12).
+  (c) \textbf{False}: the length of an RS code is $q - 1$, or $q$ after
+      extension. That is why RS codes need a large alphabet (Section~3.4).
+  (d) \textbf{False}: being LDPC is a property of one particular parity-check
+      matrix. Another one, for instance in systematic form, is typically
+      dense, which is why the sparse matrix can be the secret key
+      (Section~3.5).
+  (e) \textbf{True} (Theorem~23).
+\end{enumerate}
+
+\subsection*{Part C}
+\begin{enumerate}[resume]
+\item \textbf{(b).} By Theorem~34, $S(u) = S(v)$ if and only if $C + u = C + v$,
+  i.e.\ $u - v \in C$. So the syndrome identifies the coset, and syndromes are
+  in bijection with the $q^{n-k}$ cosets (Section~4.2).
+
+\item \textbf{(b).} The inner loop tries every $x$ with $\wt(x) \leq p$ on the
+  information set. A larger $p$ makes each iteration more expensive but more
+  likely to succeed (Section~4.3).
+\end{enumerate}
+
+\subsection*{Part D}
+\begin{enumerate}[resume]
+\item (a) \textbf{True}: unlike HQC, McEliece decryption never fails
+      (Section~5.1).
+  (b) \textbf{False}: an attacker checks whether $\wt(c - m_0 G) = t$
+      (Section~5.1, Security).
+  (c) \textbf{False}: in HQC the code $C$ is public, and security rests only
+      on the hardness of decoding random quasi-cyclic codes (Section~5.3).
+  (d) \textbf{True}: 1\,541 bytes for BIKE Level~1 against 2\,241 bytes for
+      HQC-1 (Tables~2 and~3).
+  (e) \textbf{False}: they were broken in practice with an optimised ISD
+      algorithm (Section~5.1, Security).
+
+\item \textbf{(c).} Both schemes need a decryption failure rate below
+  $2^{-\lambda}$ for IND-CCA2 security, and NIST did not consider BIKE's DFR
+  analysis as mature as HQC's (Section~5.2). (b) is wrong, since BIKE's keys and
+  ciphertexts are smaller. (d) is wrong, since BIKE is about twice as fast in
+  encapsulation.
+\end{enumerate}
+
+\subsection*{Part E}
+\begin{enumerate}[resume]
+\item \textbf{(a).} AGS uses a quasi-cyclic code to enlarge the challenge
+  space to $2k$ challenges, which lowers the cheating probability to $1/2$
+  and the communication cost by about 40\% (Section~6.2). The soundness error
+  $1/N$ in (b) comes from MPC-in-the-head protocols such as SDitH
+  (Section~6.3).
+
+\item \textbf{(b).} The equation $y = xH^\top$ ``comes for free''. The main
+  contribution of SDitH is an efficient proof of the weight constraint,
+  using a monic polynomial $Q$ of degree $w$ that vanishes on the support of
+  $x$ (Section~6.3).
+\end{enumerate}
+
+\end{document}
