@@ -46,8 +46,8 @@
   #notes[Test]
   #side-by-side(stagger(start: 1)[
   - _Cyclic_ means all cyclic shifts of codewords of a linear code are in the code.
-  - Let $R = bb(F)_q[x] / ((x^n - 1))$. $C subset bb(F)^n_q$ is a cyclic code iff $C$ is an ideal of $R$.
-  - In other words, a cyclic code is fully determined by its _generator polynomial_: the unique monic polynomial of least degree in $C$.
+  - Let $R = (bb(F)_q [x]) / ((x^n - 1))$. $C subset bb(F)^n_q$ is a cyclic code iff $C$ is an ideal of $R$.
+  - In other words, a cyclic code is fully determined by its _generator polynomial_ $g$: the unique monic polynomial of least degree in $C$.
   - We have that $g | (x^n - 1)$.
   - A very *compact representation*: $G$ and $H$ can be represented by polynomials.
   - *Efficient computation* using polynomial operations.
@@ -135,7 +135,7 @@
 }
 
 == A Practical Example: Reed-Solomon Codes
-  #notes[I.e the highest possible distance for these parameters and thus the best EC-capabilities.]
+  #notes[Maximum Distance Separable I.e the highest possible distance for these parameters and thus the best EC-capabilities.]
   #side-by-side(
     stagger(start: 1)[
       - A Reed-Solomon code over $bb(F)_q$ with designed distance $delta$ is a $[q-1, q - delta, delta]$-code, and it is MDS (!)

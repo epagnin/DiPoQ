@@ -232,10 +232,4 @@ $ C = {u G : u in bb(F)_q^k} = {v in bb(F)_q^n : v H^top = 0}, quad "and" quad G
 ])
 #notes[Same decoding as on the previous slide, but the coset is found by a matrix-vector product and one table look-up instead of a search.]
 
-== Decoding: Easy or Hard?
-#stagger(start: 1)[
-  - The look-up table has $q^(n-k)$ rows: syndrome decoding of a general linear code takes exponential time or space. For the lengths cryptography needs ($n - k$ in the thousands) it is hopeless.
-  - *Structured* codes (Hamming, cyclic, Reed–Solomon, …) come with fast decoders: see _Some Examples of Codes_.
-  - For a *random* linear code nothing much better than brute force is known. Decoding is believed to be hard (more in the next section: _Hardness_).
-]
-#anim[#takeaway[Code-based cryptography lives in this gap. The legitimate party holds a trapdoor, a structured code or a sparse secret, that makes decoding easy, while everyone else faces a random-looking code.]]
+

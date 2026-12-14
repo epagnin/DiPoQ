@@ -69,7 +69,7 @@
     #h(1em) $c_1 = Com(sigma(vb(u) GG))$ and \
     #h(1em) $c_2 = Com(sigma(vb(u) GG) + sigma(rot(e)))$
   ],
-)#speaker-note[$u$ is a random mask for $m$. Committing to a rotation of the verifier's choosing ensures soundness: without it, the prover could cheat in the $b = 0$ check.]
+)#speaker-note[$u$ is a random mask for $m$. Committing to a rotation of the verifier's choosing ensures soundness: without it, the prover could cheat in the $b = 0$ check. If $b = 0$, the verifier checks that the committed vector has the same syndrome as the shifted public key. If $b = 1$, the verifier checks that the same vector is the vector committed in $c_2$ plus an error of weight exactly $w$.]
 
 == A New Hope: Return of the SDitH
 #side-by-side(
