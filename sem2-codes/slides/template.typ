@@ -240,4 +240,15 @@
   text(size: 12pt, body),
 )
 
-#let cite-line(body) = place(bottom + left, dy: 0.3cm, block(width: 94%, text(size: 9.5pt, fill: muted, body)))
+// Grey reference line at the foot of the slide (see refs.typ for `cites`). It is anchored at the *top*
+// of the body and pushed down by the body height: a `place(bottom, …)` makes Typst expand the body
+// to the whole region, so typstage measures a full slide and switches to its panned canvas, while a
+// top-anchored place is invisible to that measurement. The block ends 0.3cm below the body, in the
+// bottom margin, as in pudding.
+#let body-width = 841.89pt - 2 * margin-x        // canvas width minus the side margins
+#let body-height = 473.56pt - 101pt - 28pt       // canvas height minus band-height and bottom margin (see deck)
+#let cite-line(body) = context {
+  let line = text(size: 9.5pt, fill: muted, body)
+  let h = measure(block(width: 94% * body-width, line)).height
+  place(top + left, dy: body-height + 0.3cm - h, block(width: 94%, line))
+}

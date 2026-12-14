@@ -1,62 +1,54 @@
-// Bibliography for the talk. Entries follow the reference list of ePrint 2026/965,
-// using the published (conference/journal) version where one exists (checked Sept 2026).
-// Still preprints: CLLZ26, KMN23, GWC19, AFQ25, PPZ24, E+26.
+// Bibliography for the talk. Entries follow `sem2-codes/references.bib` of the report
+// (surnames, title, venue and year only, to keep slide footers short).
 // Use #src("KEY") for an inline [KEY] marker and #cites("KEY", ...) for the
 // grey reference line at the bottom of a slide. Unknown keys fail to compile.
+// `cites` is placed content: put it first in a slide body, before any #pause,
+// so that it is visible from the first step.
 
 #import "template.typ": cite-line, muted
 
 #let bib = (
-  // Our work
-  "CLLZ26": [Celi, Lehmann, Levin, Zacharakis. Device Binding for Anonymous Credentials on Legacy Phones. IACR ePrint 2026/965.],
-  "CLR24": [Celi, Levin, Rowell. CDLS: Proving Knowledge of Committed Discrete Logarithms with Soundness. AFRICACRYPT 2024.],
-  "CLLZ-IETF": [Celi, Lehmann, Levin, Zacharakis. Schnorr-Type Proofs of Possession for ECDSA Device Binding. IETF draft-cllz-cfrg-ecdsa-pop-00, 2026 (presented at IETF 126).],
+  // McEliece and Goppa codes
+  "McE78": [McEliece. A Public-Key Cryptosystem Based on Algebraic Coding Theory. DSN Progress Report 42-44, 1978.],
+  "Gop70": [Goppa. A New Class of Linear Correcting Codes. Problemy Peredachi Informatsii 6(3), 1970.],
+  "Pat75": [Patterson. The Algebraic Decoding of Goppa Codes. IEEE Trans. Inf. Theory, 1975.],
+  "MS77": [MacWilliams, Sloane. The Theory of Error-Correcting Codes. North-Holland, 1977.],
+  "BLP08": [Bernstein, Lange, Peters. Attacking and Defending the McEliece Cryptosystem. PQCrypto 2008.],
+  "SS92": [Sidelnikov, Shestakov. On Insecurity of Cryptosystems Based on Generalized Reed–Solomon Codes. Discrete Math. Appl. 2(4), 1992.],
+  "OTD10": [Otmani, Tillich, Dallot. Cryptanalysis of Two McEliece Cryptosystems Based on Quasi-Cyclic Codes. Math. Comput. Sci. 3, 2010.],
+  "CM22": [Albrecht, Bernstein, et al. Classic McEliece: Conservative Code-Based Cryptography. NIST PQC Round 4 submission, 2022.],
 
-  // Sigma-protocol / ECDSA building blocks
-  "FLM21": [Faz-Hernández, Ladd, Maram. ZKAttest: Ring and Group Signatures for Existing ECDSA Keys. SAC 2021.],
-  "AGM18": [Agrawal, Ganesh, Mohassel. Non-Interactive Zero-Knowledge Proofs for Composite Statements. CRYPTO 2018.],
-  "OKMZ25": [Orrù, Kadianakis, Maller, Zaverucha. Beyond the Circuit: How to Minimize Foreign Arithmetic in ZKP Circuits. CiC 2025.],
-  "KMN23": [Kadianakis, Maller, Novakovic. Sigmabus: Binding Sigmas in Circuits for Fast Curve Operations. IACR ePrint 2023/1406.],
-  "Ubi25": [Amrein (Ubique). zkattest-rs. github.com/UbiqueInnovation/zkattest-rs, 2025.],
+  // HQC
+  "Ale03": [Alekhnovich. More on Average Case vs Approximation Complexity. FOCS 2003.],
+  "ABD+18": [Aguilar-Melchor, Blazy, Deneuville, Gaborit, Zémor. Efficient Encryption from Random Quasi-Cyclic Codes. IEEE Trans. Inf. Theory 64(5), 2018.],
+  "HQC26": [Gaborit, Aguilar-Melchor, Aragon, Bettaieb, Bidoux, Blazy, Deneuville, Persichetti, Zémor, et al. Hamming Quasi-Cyclic (HQC): Specification, Version 5.1. 2026.],
+  "AGZ20": [Aragon, Gaborit, Zémor. HQC-RMRS, an Instantiation of the HQC Encryption Framework with a More Efficient Auxiliary Error-Correcting Code. arXiv:2005.10741, 2020.],
+  "BDM+26": [Bitzer, Deneuville, Munisamy, Purtipli, Ritterhoff, Wachter-Zeh. HQC Beyond the Standard: Ciphertext Compression and Refined DFR Analysis. EUROCRYPT 2026.],
+  "For66": [Forney. Concatenated Codes. MIT Press, 1966.],
 
-  // Frameworks and proof systems
-  "LSZ25": [Lehmann, Sidorenko, Zacharakis. Vision: A Modular Framework for Anonymous Credential Systems. SSR 2025.],
-  "KP23": [Kothapalli, Parno. Algebraic Reductions of Knowledge. CRYPTO 2023.],
-  "B+18": [Bünz, Bootle, Boneh, Poelstra, Wuille, Maxwell. Bulletproofs: Short Proofs for Confidential Transactions and More. IEEE S&P 2018.],
-  "GWC19": [Gabizon, Williamson, Ciobotaru. PLONK: Permutations over Lagrange-Bases for Oecumenical Noninteractive Arguments of Knowledge. IACR ePrint 2019/953.],
-  "AFQ25": [Ambrona, Firsov, Querejeta-Azurmendi. Efficient Foreign-Field Arithmetic in PLONK. IACR ePrint 2025/695.],
+  // Hardness and generic transforms
+  "BMvT78": [Berlekamp, McEliece, van Tilborg. On the Inherent Intractability of Certain Coding Problems. IEEE Trans. Inf. Theory 24(3), 1978.],
+  "CS16": [Canto Torres, Sendrier. Analysis of Information Set Decoding for a Sub-linear Error Weight. PQCrypto 2016.],
+  "Sen11": [Sendrier. Decoding One Out of Many. PQCrypto 2011.],
+  "FO99": [Fujisaki, Okamoto. Secure Integration of Asymmetric and Symmetric Encryption Schemes. CRYPTO 1999.],
+  "HHK17": [Hofheinz, Hövelmanns, Kiltz. A Modular Analysis of the Fujisaki–Okamoto Transformation. TCC 2017.],
 
-  // Credentials
-  "BBS04": [Boneh, Boyen, Shacham. Short Group Signatures. CRYPTO 2004.],
-  "LKWL26": [Looker, Kalos, Whitehead, Lodder. The BBS Signature Scheme. IRTF CFRG draft-irtf-cfrg-bbs-signatures-10, 2026.],
-  "FS26": [Frigo, shelat. Anonymous Credentials from ECDSA (Longfellow). IACR Communications in Cryptology 3(1), 2026.],
-  "KS26": [Kaviani, Setty. Vega: Low-Latency Zero-Knowledge Proofs over Existing Credentials. IEEE S&P 2026.],
-  "PPZ24": [Paquin, Policharla, Zaverucha. Crescent: Stronger Privacy for Existing Credentials. IACR ePrint 2024/2013.],
-  "E+26": [Eagen, Ngo, Rushi, Tong, Tsai, Xia. OpenAC: Open Design for Transparent and Lightweight Anonymous Credentials. IACR ePrint 2026/251.],
-
-  // Regulation and standards
-  "eIDAS24": [Regulation (EU) 2024/1183 amending Regulation (EU) No 910/2014 (eIDAS 2.0).],
-  "ARF": [European Commission. EU Digital Identity Wallet: Architecture and Reference Framework, v2.4.0. 2026.],
-  "ISO24843": [ISO/IEC WD 24843: Information security — Attribute-based credentials. Working draft, 2025.],
-  "ETSI24": [ETSI TR 119 476 V1.2.1: Analysis of selective disclosure and zero-knowledge proofs applied to Electronic Attestation of Attributes. 2024.],
-  "TS13": [European Commission. EUDI Wallet TS13 v1.0: ZKPs Based on Arithmetic Circuits. Dec. 2025.],
-  "TS14": [European Commission. EUDI Wallet TS14 v1.0: ZKPs Based on Multi-Message Signatures, §5.1. Feb. 2026.],
-  "ETSI-TS": [ETSI DTS/ESI-0019476-2 (TS 119 476-2): Selective Disclosure and ZKPs for Electronic Attestation of Attributes; Part 2: Implementation in EUDI Wallet. Early draft, 2026.],
-  "BBS-Blind": [Kalos, Bernstein. Blind BBS Signatures. IRTF CFRG draft-irtf-cfrg-bbs-blind-signatures-03, 2026.],
-  "JWP-BBS": [Bormann, Zundel. BBS and Modular Sub-proofs with JSON Web Proofs. IETF draft-bormann-jwp-modular-bbs-03, 2026.],
+  // Standards
+  "NIST25": [NIST. Status Report on the Fourth Round of the NIST Post-Quantum Cryptography Standardization Process. NIST IR 8545, 2025.],
+  "FIPS203": [NIST. Module-Lattice-Based Key-Encapsulation Mechanism Standard. FIPS 203, 2024.],
 )
 
 // Links shown only on the References slide, to keep slide footers short.
 #let urls = (
-  "TS13": "https://github.com/eu-digital-identity-wallet/eudi-doc-standards-and-technical-specifications/tree/main/docs/technical-specifications",
-  "TS14": "https://github.com/eu-digital-identity-wallet/eudi-doc-standards-and-technical-specifications/tree/main/docs/technical-specifications",
-  "ETSI-TS": "https://portal.etsi.org/webapp/WorkProgram/Report_WorkItem.asp?WKI_ID=74931",
-  "CLLZ-IETF": "https://datatracker.ietf.org/doc/draft-cllz-cfrg-ecdsa-pop/",
+  "CM22": "https://classic.mceliece.org",
+  "HQC26": "https://pqc-hqc.org/doc/hqc_specifications_v5.1.pdf",
+  "NIST25": "https://csrc.nist.gov/pubs/ir/8545/final",
+  "FIPS203": "https://csrc.nist.gov/pubs/fips/203/final",
 )
 
 #let check(k) = assert(k in bib, message: "unknown reference key: " + k)
 
-// Inline marker: #src("FLM21") → [FLM21], #src("FLM21", "CLR24") → [FLM21, CLR24].
+// Inline marker: #src("Pat75") → [Pat75], #src("FO99", "HHK17") → [FO99, HHK17].
 #let src(..keys) = {
   for k in keys.pos() { check(k) }
   text(size: 0.75em, fill: muted, "[" + keys.pos().join(", ") + "]")
